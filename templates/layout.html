@@ -1,0 +1,50 @@
+{{define "header"}}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Titre}} · Pixel Arcade</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/suggest.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="invader" viewBox="0 0 11 8"><path d="M2 0h1v1h1v1h3V1h1V0h1v1h-1v1h1v1h1v3h-1v1h-1V6h-1v1H8V6H3v1H2V6H1v1H0V3h1V2h1V1H2zM3 3v1h1V3zm4 0v1h1V3z" fill-rule="evenodd"/></symbol>
+</svg>
+<header class="entete">
+  <a class="accueil-lien" href="/" aria-label="Retour à l'accueil">
+    <svg viewBox="0 0 9 8" aria-hidden="true"><path d="M4 0h1v1h1v1h1v1h1v1h1v1H8v3H6V5H3v3H1V5H0V4h1V3h1V2h1V1h1z"/></svg>
+  </a>
+  <a class="logo" href="/">
+    <svg viewBox="0 0 11 8" aria-hidden="true"><use href="#invader"/></svg>
+    <span>PIXEL<b>ARCADE</b></span>
+  </a>
+  <nav aria-label="Menu principal">
+    <ul class="menu">
+      <li><a href="/" {{if eq .Page "accueil"}}aria-current="page"{{end}}>Accueil</a></li>
+      <li><a href="/catalogue" {{if eq .Page "catalogue"}}aria-current="page"{{end}}>Catalogue</a></li>
+      <li><a href="/a-propos" {{if eq .Page "apropos"}}aria-current="page"{{end}}>À propos</a></li>
+    </ul>
+  </nav>
+  <form class="recherche-rapide" id="fq" action="/catalogue" method="get" role="search" autocomplete="off">
+    <input id="hq" type="search" name="q" value="{{.Query}}" placeholder="Chercher un jeu…" aria-label="Rechercher un jeu" aria-autocomplete="list" aria-controls="sug" aria-expanded="false" maxlength="50">
+    <button type="submit">GO</button>
+    <ul class="sug" id="sug" role="listbox" hidden></ul>
+  </form>
+</header>
+<main class="wrap">
+{{end}}
+
+{{define "footer"}}
+</main>
+<footer class="pied">
+  <span class="logo-mini"><svg viewBox="0 0 11 8" aria-hidden="true"><use href="#invader"/></svg>© 2026 Pixel Arcade · CampusLink Explorer</span>
+  <p>Données : <a href="https://www.freetogame.com">FreeToGame</a> et
+    <a href="https://thegamecensus.com">The Game Census (thegamecensus.com)</a>, licence CC BY 4.0.</p>
+</footer>
+</body>
+</html>
+{{end}}

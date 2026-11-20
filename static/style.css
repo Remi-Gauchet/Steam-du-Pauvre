@@ -1,0 +1,146 @@
+/* ===== PIXEL ARCADE — thème CampusLink Explorer ===== */
+:root{
+  --nuit:#14102b; --nuit-2:#1f1942; --nuit-3:#2c2460;
+  --texte:#f3efff; --discret:#a99fd6;
+  --rose:#ff3d81; --cyan:#3df5ff; --jaune:#ffd84a; --vert:#5dff7a;
+  --ombre:#05030f;
+  --titre:"Press Start 2P","Courier New",monospace;
+  --corps:"VT323","Courier New",monospace;
+}
+*{box-sizing:border-box}
+html{image-rendering:pixelated}
+body{margin:0;background:var(--nuit);color:var(--texte);font:1.35rem/1.35 var(--corps);
+  background-image:linear-gradient(var(--nuit-2) 1px,transparent 1px),linear-gradient(90deg,var(--nuit-2) 1px,transparent 1px);
+  background-size:32px 32px;min-height:100vh;display:flex;flex-direction:column}
+/* lignes de balayage d'écran CRT */
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:99;
+  background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.18) 2px 3px)}
+img{image-rendering:pixelated;max-width:100%;display:block}
+a{color:var(--cyan)}
+a:hover{color:var(--jaune)}
+:focus-visible{outline:4px solid var(--jaune);outline-offset:2px}
+h1,h2,h3{font-family:var(--titre);font-weight:400;line-height:1.5;margin:0 0 1rem}
+h1{font-size:1.6rem;color:var(--texte);text-shadow:4px 4px 0 var(--rose)}
+h2{font-size:1rem;color:var(--jaune);padding-bottom:.75rem;border-bottom:4px dashed var(--jaune);margin-bottom:1.25rem}
+h3{font-size:.75rem}
+.wrap{width:min(1100px,100% - 2rem);margin-inline:auto}
+main{flex:1;padding:2.5rem 0 3.5rem;position:relative}
+main::before{content:"";position:fixed;inset:0;z-index:-1;opacity:.07;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 8'%3E%3Cpath fill='%23ffffff' fill-rule='evenodd' d='M2 0h1v1h1v1h3V1h1V0h1v1h-1v1h1v1h1v3h-1v1h-1V6h-1v1H8V6H3v1H2V6H1v1H0V3h1V2h1V1H2zM3 3v1h1V3zm4 0v1h1V3z'/%3E%3C/svg%3E") center 55%/min(520px,80vw) no-repeat}
+
+/* ----- En-tête : marquee de borne d'arcade ----- */
+.entete{position:relative;background:var(--ombre);text-align:center;padding:1.5rem 1rem 1.25rem;
+  background-image:radial-gradient(var(--nuit-2) 2px,transparent 2px);background-size:12px 12px}
+.accueil-lien{position:absolute;top:1rem;left:1.25rem;width:36px;height:36px;color:var(--texte)}
+.accueil-lien:hover{color:var(--jaune)}
+.accueil-lien svg{width:100%;height:100%;fill:currentColor;shape-rendering:crispEdges}
+.logo{display:inline-flex;align-items:center;gap:1.25rem;text-decoration:none;
+  font:2rem/1.2 var(--titre);color:var(--texte);text-shadow:4px 4px 0 var(--rose)}
+.logo b{font-weight:400;color:var(--jaune)}
+.logo svg{width:88px;height:64px;shape-rendering:crispEdges;fill:var(--vert);filter:drop-shadow(4px 4px 0 var(--rose))}
+.menu{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem 1.5rem;list-style:none;margin:1.25rem 0 0;padding:0;font:.65rem var(--titre)}
+.menu a{color:var(--texte);text-decoration:none;padding:.4rem .2rem;border-bottom:4px solid transparent}
+.menu a:hover,.menu a[aria-current="page"]{color:var(--jaune);border-color:var(--jaune)}
+/* guirlande de pastilles : remplace la couture du cuir */
+.entete::after,.pied::before{content:"";position:absolute;left:0;right:0;height:8px;
+  background:repeating-linear-gradient(90deg,var(--jaune) 0 8px,transparent 8px 24px,var(--rose) 24px 32px,transparent 32px 48px);
+  animation:guirlande 1s steps(2) infinite}
+.entete::after{bottom:0}
+.pied::before{top:0}
+@keyframes guirlande{50%{background-position:24px 0}}
+@media (prefers-reduced-motion:reduce){.entete::after,.pied::before{animation:none}}
+
+/* ----- Recherche avec suggestions ----- */
+.recherche-rapide{position:relative}
+.recherche-rapide input{flex:1;min-width:0}
+.sug{position:absolute;top:100%;left:0;right:0;z-index:50;list-style:none;margin:6px 0 0;padding:0;text-align:left;
+  background:var(--ombre);border:4px solid var(--cyan);box-shadow:6px 6px 0 var(--ombre)}
+.sug li{border-bottom:2px solid var(--nuit-3)}.sug li:last-child{border-bottom:0}
+.sug a{display:flex;align-items:center;gap:.75rem;padding:.5rem .75rem;text-decoration:none;color:var(--texte)}
+.sug a:hover,.sug a[aria-selected="true"]{background:var(--nuit-3);color:var(--jaune)}
+.sug .mini{width:44px;height:28px;flex:none;border:2px solid var(--texte)}
+.sug .nom{flex:1;display:flex;flex-direction:column;line-height:1.1}
+.sug .nom b{color:var(--jaune)}
+.sug small{color:var(--discret);font-size:1rem}
+.sug .nb{color:var(--vert);font-size:1.1rem;white-space:nowrap}
+.sug .aucun{padding:.75rem;color:var(--discret)}
+.entete .recherche-rapide{display:flex;margin:1.25rem auto 0;max-width:560px}
+
+/* ----- Boutons et champs ----- */
+.pix{border:4px solid var(--texte);box-shadow:6px 6px 0 var(--ombre);background:var(--nuit-2)}
+input,select,button{font:inherit;color:var(--texte);background:var(--ombre);
+  border:4px solid var(--discret);padding:.35rem .6rem;border-radius:0}
+input:focus,select:focus{border-color:var(--cyan)}
+.btn,button{font-family:var(--titre);font-size:.65rem;background:var(--jaune);color:var(--ombre);
+  border-color:var(--texte);box-shadow:4px 4px 0 var(--ombre);cursor:pointer;text-decoration:none;
+  display:inline-block;padding:.7rem 1rem}
+.btn:hover,button:hover{background:var(--rose);color:#fff}
+.btn:active,button:active{transform:translate(4px,4px);box-shadow:none}
+.btn-2{background:var(--nuit-3);color:var(--texte)}
+
+/* ----- Accueil ----- */
+.hero{display:grid;gap:2rem;grid-template-columns:1.2fr 1fr;align-items:center;margin-bottom:3rem}
+.hero p{font-size:1.5rem;color:var(--discret);max-width:34ch}
+.borne{padding:1.5rem;text-align:center;background:var(--ombre);border-color:var(--cyan)}
+.borne .label{font:.65rem var(--titre);color:var(--discret)}
+.compteur{font:clamp(1.2rem,3vw,2rem) var(--titre);white-space:nowrap;word-spacing:-.6em;color:var(--vert);text-shadow:0 0 12px rgba(93,255,122,.6);margin:.75rem 0}
+.stats{display:flex;gap:1rem;flex-wrap:wrap;margin-top:1.5rem}
+.stat{flex:1;min-width:140px;padding:.75rem;text-align:center}
+.stat b{display:block;font:1rem var(--titre);color:var(--jaune);margin-bottom:.4rem}
+
+/* pastille « en ligne » */
+.live{display:inline-flex;align-items:center;gap:.5rem;color:var(--vert)}
+.live::before{content:"";width:12px;height:12px;background:var(--vert);box-shadow:0 0 8px var(--vert);animation:clignote 1.2s steps(2) infinite}
+@keyframes clignote{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.live::before{animation:none}}
+
+.chips{display:flex;flex-wrap:wrap;gap:.75rem;margin-bottom:2.5rem}.chip{font-size:1.25rem;padding:.15rem .8rem;text-decoration:none;color:var(--texte)}.chip:hover{background:var(--jaune);color:var(--ombre);border-color:var(--jaune)}
+
+/* ----- Catalogue ----- */
+.filtres{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));padding:1.25rem;margin-bottom:2rem}
+.filtres label{display:flex;flex-direction:column;gap:.35rem;color:var(--discret)}
+.filtres .actions{display:flex;gap:.75rem;align-items:end}
+.resultats{display:flex;justify-content:space-between;flex-wrap:wrap;margin-bottom:1rem;color:var(--discret)}
+.grille{list-style:none;margin:0;padding:0;display:grid;gap:1.5rem;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.carte{display:flex;flex-direction:column;height:100%;text-decoration:none;color:var(--texte);padding:0;
+  transition:transform .1s steps(2)}
+.carte:hover{transform:translate(-3px,-3px);border-color:var(--jaune);color:var(--texte)}
+.carte img{width:100%;aspect-ratio:16/9;object-fit:cover;border-bottom:4px solid var(--texte)}
+.carte .corps{padding:.75rem 1rem 1rem;display:flex;flex-direction:column;gap:.5rem;flex:1}
+.carte h3{color:var(--jaune);margin:0}
+.carte .pitch{color:var(--discret);font-size:1.15rem;flex:1}
+.tags{display:flex;gap:.5rem;flex-wrap:wrap}
+.tag{font-size:1.05rem;padding:0 .5rem;background:var(--nuit-3);border:2px solid var(--discret)}
+.vide{padding:2rem;text-align:center}
+.vide h2{color:var(--rose)}
+.pagination{display:flex;justify-content:center;align-items:center;gap:1.5rem;margin-top:2.5rem;font-family:var(--titre);font-size:.65rem}
+.pagination .off{opacity:.35;pointer-events:none}
+
+/* ----- Fiche ----- */
+.fiche-tete{display:grid;gap:1.5rem;grid-template-columns:1.4fr 1fr;margin-bottom:2rem}
+.fiche-tete img{width:100%;border:4px solid var(--texte);box-shadow:6px 6px 0 var(--ombre)}
+.joueurs{padding:1.25rem;text-align:center;background:var(--ombre);border-color:var(--vert)}
+.joueurs .compteur{font-size:clamp(1rem,2.4vw,1.6rem)}
+.infos{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1rem;margin:1rem 0 0;text-align:left}
+.infos dt{color:var(--discret)} .infos dd{margin:0}
+.bloc{padding:1.25rem;margin-bottom:2rem}
+.graph svg{width:100%;height:auto;shape-rendering:crispEdges;background:var(--ombre)}
+.graph svg .barre{fill:var(--rose)} .graph svg .courbe{stroke:var(--vert);fill:none;stroke-width:3}
+.graph svg text{fill:var(--texte);font-family:var(--corps);font-size:14px}
+.captures{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.captures img{border:4px solid var(--texte)}
+
+/* ----- Erreur ----- */
+.erreur{text-align:center;padding:3rem 1rem}
+.erreur .code{font:4rem var(--titre);color:var(--rose);text-shadow:6px 6px 0 var(--ombre)}
+
+/* ----- Pied de page ----- */
+.pied{position:relative;background:var(--ombre);padding:1.5rem 1rem 1.25rem;text-align:center;color:var(--discret);font-size:1.1rem}
+.pied .logo-mini{display:inline-flex;align-items:center;gap:.75rem;color:var(--texte);font-size:1.2rem}
+.pied .logo-mini svg{width:32px;height:24px;fill:var(--vert);shape-rendering:crispEdges}
+.pied p{margin:.35rem 0 0}
+
+@media (max-width:760px){
+  .hero,.fiche-tete{grid-template-columns:1fr}
+  .logo{font-size:1.1rem;gap:.75rem} .logo svg{width:52px;height:38px}
+}
