@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"time"
 )
@@ -18,4 +20,25 @@ type Jeu struct {
 	ReleaseDate          string `json:"release_date"`
 	Thumbnail            string `json:"thumbnail"`
 	FreeToGameProfileURL string `json:"freetogame_profile_url"`
+}
+
+const urlJeux = "https://www.freetogame.com/api/games"
+
+// ChargerJeux appelle FreeToGame et retourne la liste des jeux
+func ChargerJeux() ([]Jeu, error) {
+	resp, err := client.Get(urlJeux)
+	if err != nil {
+		return nil, fmt.Errorf("appel impossible : %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("l'API a répondu %d", resp.StatusCode)
+	}
+
+	var jeux []Jeu
+	if err := json.NewDecoder(resp.Body).Decode(&jeux); err != nil {
+		return nil, fmt.Errorf("JSON illisible : %w", err)
+	}
+	return jeux, nil
 }
