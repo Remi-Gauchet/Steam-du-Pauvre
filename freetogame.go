@@ -17,6 +17,8 @@ type Jeu struct {
 	ShortDescription     string `json:"short_description"`
 	Genre                string `json:"genre"`
 	Platform             string `json:"platform"`
+	Publisher            string `json:"publisher"`
+	Developer            string `json:"developer"`
 	ReleaseDate          string `json:"release_date"`
 	Thumbnail            string `json:"thumbnail"`
 	FreeToGameProfileURL string `json:"freetogame_profile_url"`
