@@ -1,14 +1,20 @@
 {{template "header" .}}
 <section class="hero">
   <div>
-    <h1>Qui joue à quoi, là, maintenant ?</h1>
-    <p>Des jeux gratuits sur PC, et le nombre de joueurs connectés en ce moment sur Steam.</p>
+    <h1>Quel jeu gratuit va manger ta soirée ?</h1>
+    <p>Tous les jeux gratuits sur PC au même endroit : cherche, filtre et trouve ta prochaine partie.</p>
     <p><a class="btn" href="/catalogue">Voir le catalogue</a></p>
   </div>
-  <div class="borne pix" role="group" aria-label="Joueurs en ligne">
-    <div class="label">Joueurs en ligne sur le top 5</div>
-    <div class="compteur">{{.TotalPlayers}}</div>
-    <span class="live">mis à jour à chaque visite</span>
+  <div class="borne pix" role="group" aria-label="Chiffre clé">
+    {{if .TotalPlayers}}
+      <div class="label">Joueurs en ligne sur le top 5</div>
+      <div class="compteur">{{.TotalPlayers}}</div>
+      <span class="live">mis à jour à chaque visite</span>
+    {{else}}
+      <div class="label">Jeux gratuits référencés</div>
+      <div class="compteur">{{.TotalGames}}</div>
+      <span class="live">catalogue FreeToGame</span>
+    {{end}}
   </div>
 </section>
 
@@ -17,9 +23,16 @@
   <div class="chips">{{range .Genres}}<a class="tag chip" href="/catalogue?genre={{.}}">{{.}}</a>{{end}}</div>
 </section>
 
+{{if .GraphSVG}}
+<section class="bloc pix graph" aria-labelledby="g-titre">
+  <h2 id="g-titre">Nombre de jeux par genre</h2>
+  {{.GraphSVG}}
+</section>
+{{end}}
+
 <section aria-labelledby="top">
-  <h2 id="top">Les plus joués</h2>
-  <ul class="grille">{{range .TopGames}}{{template "carte" .}}{{end}}</ul>
+  <h2 id="top">Dernières sorties</h2>
+  <ul class="grille">{{range .Nouveautes}}{{template "carte" .}}{{end}}</ul>
 </section>
 
 <section class="stats" aria-label="Chiffres du catalogue">

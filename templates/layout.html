@@ -24,9 +24,9 @@
   </a>
   <nav aria-label="Menu principal">
     <ul class="menu">
-      <li><a href="/" {{if eq .Page "accueil"}}aria-current="page"{{end}}>Accueil</a></li>
-      <li><a href="/catalogue" {{if eq .Page "catalogue"}}aria-current="page"{{end}}>Catalogue</a></li>
-      <li><a href="/a-propos" {{if eq .Page "apropos"}}aria-current="page"{{end}}>À propos</a></li>
+      <li><a href="/" {{if eq .Nav "accueil"}}aria-current="page"{{end}}>Accueil</a></li>
+      <li><a href="/catalogue" {{if eq .Nav "catalogue"}}aria-current="page"{{end}}>Catalogue</a></li>
+      <li><a href="/a-propos" {{if eq .Nav "apropos"}}aria-current="page"{{end}}>À propos</a></li>
     </ul>
   </nav>
   <form class="recherche-rapide" id="fq" action="/catalogue" method="get" role="search" autocomplete="off">
@@ -42,8 +42,7 @@
 </main>
 <footer class="pied">
   <span class="logo-mini"><svg viewBox="0 0 11 8" aria-hidden="true"><use href="#invader"/></svg>© 2026 Pixel Arcade · CampusLink Explorer</span>
-  <p>Données : <a href="https://www.freetogame.com">FreeToGame</a> et
-    <a href="https://thegamecensus.com">The Game Census (thegamecensus.com)</a>, licence CC BY 4.0.</p>
+  <p>Données : <a href="https://www.freetogame.com">FreeToGame</a>{{if .AvecCensus}} et <a href="https://thegamecensus.com">The Game Census (thegamecensus.com)</a>, licence CC BY 4.0{{end}}.</p>
 </footer>
 </body>
 </html>

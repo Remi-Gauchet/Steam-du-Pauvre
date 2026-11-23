@@ -1,11 +1,61 @@
 {{template "header" .}}
-
 <h1>Catalogue</h1>
 
-<ul class="grille">
-    {{range .Games}}
-        {{template "carte" .}}
-    {{end}}
-</ul>
+<form class="filtres pix" action="/catalogue" method="get">
+  <label>Titre ou description
+    <input type="search" name="q" value="{{.Query}}" placeholder="ex : counter">
+  </label>
+  <label>Genre
+    <select name="genre">
+      <option value="">Tous</option>
+      {{range .Genres}}<option value="{{.}}" {{if eq . $.Genre}}selected{{end}}>{{.}}</option>{{end}}
+    </select>
+  </label>
+  <label>Plateforme
+    <select name="platform">
+      <option value="">Toutes</option>
+      {{range .Platforms}}<option value="{{.}}" {{if eq . $.Platform}}selected{{end}}>{{.}}</option>{{end}}
+    </select>
+  </label>
+  <label>Sorti après (année)
+    <input type="number" name="year" min="1990" max="2026" value="{{.Year}}" placeholder="ex : 2020">
+  </label>
+  <label>Trier par
+    <select name="sort">
+      {{if .HasPlayers}}<option value="joueurs" {{if eq .Sort "joueurs"}}selected{{end}}>Joueurs en ligne</option>{{end}}
+      <option value="nom" {{if eq .Sort "nom"}}selected{{end}}>Nom (A-Z)</option>
+      <option value="date" {{if eq .Sort "date"}}selected{{end}}>Plus récents</option>
+      <option value="ancien" {{if eq .Sort "ancien"}}selected{{end}}>Plus anciens</option>
+    </select>
+  </label>
+  <label>Par page
+    <select name="per">
+      {{range .PerPageChoices}}<option value="{{.}}" {{if eq . $.PerPage}}selected{{end}}>{{.}}</option>{{end}}
+    </select>
+  </label>
+  <div class="actions">
+    <button type="submit">Chercher</button>
+    <a class="btn btn-2" href="/catalogue">Reset</a>
+  </div>
+</form>
 
+<div class="resultats">
+  <span>{{.Total}} jeu(x) trouvé(s)</span>
+  <span>Page {{.Page}} / {{.TotalPages}}</span>
+</div>
+
+{{if .Games}}
+<ul class="grille">{{range .Games}}{{template "carte" .}}{{end}}</ul>
+<nav class="pagination" aria-label="Pagination">
+  <a class="btn {{if not .PrevURL}}off{{end}}" {{if .PrevURL}}href="{{.PrevURL}}"{{end}}>« Précédent</a>
+  <span>{{.Page}} / {{.TotalPages}}</span>
+  <a class="btn {{if not .NextURL}}off{{end}}" {{if .NextURL}}href="{{.NextURL}}"{{end}}>Suivant »</a>
+</nav>
+{{else}}
+<div class="vide pix">
+  <h2>Aucun jeu trouvé</h2>
+  <p>Essaie un autre début de titre, ou retire un filtre.</p>
+  <a class="btn" href="/catalogue">Tout afficher</a>
+</div>
+{{end}}
 {{template "footer" .}}
