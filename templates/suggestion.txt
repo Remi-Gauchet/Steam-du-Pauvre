@@ -1,0 +1,34 @@
+J'ai besoin de quelques modifications pour la fusion de nos travaux :
+
+
+
+Dans fiche.html
+Tu peux supprimer entièrement les deux blocs suivants.
+
+1. Configuration minimale
+
+À retirer :
+<section class="bloc pix">
+    <h2>Configuration minimale</h2>
+    <dl class="infos">
+        <dt>Système</dt><dd>{{.MinReq.OS}}</dd>
+        <dt>Processeur</dt><dd>{{.MinReq.Processor}}</dd>
+        <dt>Mémoire</dt><dd>{{.MinReq.Memory}}</dd>
+        <dt>Graphismes</dt><dd>{{.MinReq.Graphics}}</dd>
+        <dt>Stockage</dt><dd>{{.MinReq.Storage}}</dd>
+    </dl>
+</section>
+
+2. Captures d'écran
+
+À retirer également :
+{{if .Screenshots}}
+<section aria-labelledby="caps">
+    <h2 id="caps">Captures d'écran</h2>
+    <div class="captures">
+        {{range .Screenshots}}
+            <img src="{{.Image}}" alt="Capture d'écran de {{$.Game.Title}}" loading="lazy">
+        {{end}}
+    </div>
+</section>
+{{end}}

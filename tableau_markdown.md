@@ -11,7 +11,7 @@
 | Idée de graphique | Barres : nombre de jeux par genre, calculé sur le catalogue affiché <br> Courbe : nombre de joueurs par jour d’un jeu sur la fiche (données disponibles depuis le 06/08/2026) |
 | Clé nécessaire ? Quota ? | Aucune clé pour les deux API <br> FreeToGame : environ 10 requêtes par seconde maximum, source citée avec un lien actif <br> The Game Census : 20 requêtes en 10 secondes maximum, licence CC BY 4.0, source citée « The Game Census (thegamecensus.com) » |
   
-
+Freetogames Liste de Jeux : https://www.freetogame.com/api/games
 Gamecensus Liste de jeux : https://thegamecensus.com/data/games-index.csv (renvoie un fichier .csv)  
 Exemple counterstrike :  
 rechercher un jeu https://thegamecensus.com/v1/search?q=counter-strike  
