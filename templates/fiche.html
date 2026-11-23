@@ -4,47 +4,35 @@
 <section class="fiche-tete">
   <img src="{{.Thumbnail}}" alt="Image du jeu {{.Title}}">
   <div class="joueurs pix">
-    <div class="label">Joueurs en ligne</div>
-    {{if $.Census.Available}}
-      <div class="compteur">{{$.Census.Current}}</div>
-      <span class="live">en ce moment sur Steam</span>
-    {{else}}
-      <div class="compteur">N/D</div><p>Ce jeu n'est pas suivi sur Steam.</p>
+    <div class="label">Fiche du jeu</div>
+    {{with $.Census}}
+      <div class="compteur">{{.Current}}</div>
+      <span class="live">joueurs en ligne en ce moment</span>
     {{end}}
     <dl class="infos">
       <dt>Genre</dt><dd>{{.Genre}}</dd>
       <dt>Plateforme</dt><dd>{{.Platform}}</dd>
       <dt>Éditeur</dt><dd>{{.Publisher}}</dd>
+      <dt>Développeur</dt><dd>{{.Developer}}</dd>
       <dt>Sortie</dt><dd>{{.ReleaseDate}}</dd>
-      {{if $.Census.Available}}<dt>Pic sur 30 jours</dt><dd>{{$.Census.Peak}}</dd>{{end}}
+      {{with $.Census}}<dt>Pic sur 30 jours</dt><dd>{{.Peak}}</dd>{{end}}
     </dl>
-    <p><a class="btn" href="{{.GameURL}}" rel="noopener">Jouer</a></p>
+    <p><a class="btn" href="{{.FreeToGameProfileURL}}" rel="noopener">Voir sur FreeToGame</a></p>
   </div>
 </section>
+<section class="bloc pix"><h2>À propos du jeu</h2><p>{{.ShortDescription}}</p></section>
+{{end}}
 
-<section class="bloc pix"><h2>À propos du jeu</h2><p>{{.Description}}</p></section>
-
-{{if $.ChartSVG}}
+{{/* Courbe des joueurs : seulement si le serveur envoie .ChartSVG (2e API) */}}
+{{if .ChartSVG}}
 <section class="bloc pix graph" aria-labelledby="g-titre">
   <h2 id="g-titre">Joueurs par jour</h2>
-  {{$.ChartSVG}}
+  {{.ChartSVG}}
 </section>
 {{end}}
 
-<section class="bloc pix"><h2>Configuration minimale</h2>
-  <dl class="infos">
-    <dt>Système</dt><dd>{{.MinReq.OS}}</dd>
-    <dt>Processeur</dt><dd>{{.MinReq.Processor}}</dd>
-    <dt>Mémoire</dt><dd>{{.MinReq.Memory}}</dd>
-    <dt>Graphismes</dt><dd>{{.MinReq.Graphics}}</dd>
-    <dt>Stockage</dt><dd>{{.MinReq.Storage}}</dd>
-  </dl>
-</section>
-
-{{if .Screenshots}}
-<section aria-labelledby="caps"><h2 id="caps">Captures d'écran</h2>
-  <div class="captures">{{range .Screenshots}}<img src="{{.Image}}" alt="Capture d'écran de {{$.Game.Title}}" loading="lazy">{{end}}</div>
-</section>
-{{end}}
+{{/* Ce bloc ne s'affiche que si le serveur envoie .Detail (route /api/game?id=) */}}
+{{with .Detail}}
+<section class="bloc pix"><h2>Description</h2><p>{{.Description}}</p></section>
 {{end}}
 {{template "footer" .}}
