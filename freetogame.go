@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -22,6 +23,7 @@ type Jeu struct {
 	ReleaseDate          string `json:"release_date"`
 	Thumbnail            string `json:"thumbnail"`
 	FreeToGameProfileURL string `json:"freetogame_profile_url"`
+	Players              int    `json:"-"` // rempli plus tard par la 2e API ; "-" = ignoré par le JSON de FreeToGame
 }
 
 const urlJeux = "https://www.freetogame.com/api/games"
@@ -41,6 +43,11 @@ func ChargerJeux() ([]Jeu, error) {
 	var jeux []Jeu
 	if err := json.NewDecoder(resp.Body).Decode(&jeux); err != nil {
 		return nil, fmt.Errorf("JSON illisible : %w", err)
+	}
+	for i := range jeux {
+		jeux[i].Title = strings.TrimSpace(jeux[i].Title)
+		jeux[i].Genre = strings.TrimSpace(jeux[i].Genre)
+		jeux[i].Platform = strings.TrimSpace(jeux[i].Platform)
 	}
 	return jeux, nil
 }
