@@ -2,53 +2,40 @@ package main
 
 import (
 	"fmt"
-	"html/template"
-	"net/http"
+	"net/url"
 )
 
-func catalogue(w http.ResponseWriter, r *http.Request) {
-	jeux, err := Collection()
-	if err != nil {
-		http.Error(w, "Impossible de récupérer les jeux", http.StatusInternalServerError)
+func afficherPage(titre string, q url.Values, jeux []Jeu) {
+	fmt.Println("===", titre)
+	c, ok := lireCriteres(q)
+	if !ok {
+		fmt.Println("=> paramètre invalide (400)")
 		return
 	}
-
-	data := struct {
-		Titre string
-		Query string
-		Page  string
-		Games []Jeu
-	}{
-		Titre: "Catalogue",
-		Query: "",
-		Page:  "catalogue",
-		Games: jeux,
+	liste := filtrer(jeux, c)
+	trier(liste, c.Sort)
+	r := paginer(liste, c, q)
+	fmt.Printf("%d résultats, page %d/%d\n", r.Total, r.Page, r.TotalPages)
+	for _, j := range r.Games {
+		fmt.Println(" -", j.Title, "|", j.Genre, "|", j.Platform, "|", j.ReleaseDate)
 	}
-
-	tmpl, err := template.ParseFiles(
-		"templates/layout.html",
-		"templates/catalogue.html",
-		"templates/carte.html",
-	)
-	if err != nil {
-		fmt.Println("Erreur de chargement des templates :", err)
-		http.Error(w, "Erreur de chargement des templates", http.StatusInternalServerError)
-		return
-	}
-
-	err = tmpl.ExecuteTemplate(w, "catalogue.html", data)
-	if err != nil {
-		fmt.Println("Erreur d'affichage du template :", err)
-		return
-	}
+	fmt.Println("précédent :", r.PrevURL, "| suivant :", r.NextURL)
 }
 
 func main() {
-	http.HandleFunc("/catalogue", catalogue)
-
-	fmt.Println("Serveur lancé sur http://localhost:8080")
-	err := http.ListenAndServe(":8080", nil)
+	jeux, err := Collection()
 	if err != nil {
-		fmt.Println("Erreur serveur :", err)
+		fmt.Println("Erreur :", err)
+		return
 	}
+
+	fmt.Println("Genres :", distincts(jeux, func(j Jeu) string { return j.Genre }))
+	fmt.Println("Plateformes :", plateformes(jeux))
+
+	afficherPage("sans critère", url.Values{}, jeux)
+	afficherPage("recherche war", url.Values{"q": {"war"}}, jeux)
+	afficherPage("combiné", url.Values{"genre": {"MMORPG"}, "year": {"2015"}, "sort": {"date"}}, jeux)
+	afficherPage("page 2 de 20", url.Values{"per": {"20"}, "page": {"2"}, "q": {"war"}}, jeux)
+	afficherPage("année invalide", url.Values{"year": {"abc"}}, jeux)
+	afficherPage("aucun résultat", url.Values{"q": {"zzzzzz"}}, jeux)
 }

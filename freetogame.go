@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -41,6 +42,11 @@ func ChargerJeux() ([]Jeu, error) {
 	var jeux []Jeu
 	if err := json.NewDecoder(resp.Body).Decode(&jeux); err != nil {
 		return nil, fmt.Errorf("JSON illisible : %w", err)
+	}
+	for i := range jeux {
+		jeux[i].Title = strings.TrimSpace(jeux[i].Title)
+		jeux[i].Genre = strings.TrimSpace(jeux[i].Genre)
+		jeux[i].Platform = strings.TrimSpace(jeux[i].Platform)
 	}
 	return jeux, nil
 }
