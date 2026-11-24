@@ -24,11 +24,13 @@
 <section class="bloc pix"><h2>À propos du jeu</h2><p>{{if and $.Detail $.Detail.Description}}{{$.Detail.Description}}{{else}}{{.ShortDescription}}{{end}}</p></section>
 {{end}}
 
-{{/* Courbe des joueurs (moyenne par semaine) : seulement si le serveur envoie .ChartSVG (2e API) */}}
+{{/* Courbe des joueurs jour par jour : seulement si le serveur envoie .ChartSVG (2e API) */}}
 {{if .ChartSVG}}
 <section class="bloc pix graph" aria-labelledby="g-titre">
-  <h2 id="g-titre">Joueurs par semaine (moyenne)</h2>
+  <h2 id="g-titre">Joueurs quotidiens (moyenne)</h2>
   {{.ChartSVG}}
+  {{with .Plus}}<p class="extreme extreme-max">Jour le plus joué {{.Date}} avec {{.Joueurs}} joueurs</p>{{end}}
+  {{with .Moins}}<p class="extreme extreme-min">Jour le moins joué {{.Date}} avec {{.Joueurs}} joueurs</p>{{end}}
 </section>
 {{end}}
 

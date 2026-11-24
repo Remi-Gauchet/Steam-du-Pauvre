@@ -33,10 +33,9 @@ const (
 	urlCensusJeu   = "https://thegamecensus.com/v1/game/"
 	urlCensusCCU   = "https://thegamecensus.com/v1/ccu/"
 
-	dureeIndex   = 24 * time.Hour  // la liste des jeux change peu
-	dureeEchec   = 5 * time.Minute // après un échec, on attend avant de réessayer
-	maxSemaines  = 52              // on affiche au plus un an
-	joursSemaine = 7
+	dureeIndex = 24 * time.Hour  // la liste des jeux change peu
+	dureeEchec = 5 * time.Minute // après un échec, on attend avant de réessayer
+	maxJours   = 365             // on affiche au plus un an d'historique
 )
 
 // Le fichier CSV est gros : il lui faut plus de 5 secondes (le délai du client de freetogame.go).
@@ -228,38 +227,44 @@ func getJSON(adresse string, dest any) error {
 	return nil
 }
 
-// ---------- 3. Moyenne par semaine ----------
+// ---------- 3. L'historique jour par jour ----------
 
-// PointSemaine : une semaine du graphique.
-type PointSemaine struct {
-	Debut   string  // premier jour de la semaine, "2026-08-06"
-	Moyenne float64 // moyenne des joueurs sur ces 7 jours
+// pointJour : un jour de la courbe.
+type pointJour struct {
+	Date    time.Time
+	Joueurs float64 // nombre moyen de joueurs ce jour-là (champ "avg" de l'API)
 }
 
-// moyennesParSemaine découpe l'historique en blocs de 7 jours, en partant du jour le plus RÉCENT,
-// et calcule la moyenne de chaque bloc. Ainsi chaque point est une vraie semaine complète ;
-// les jours en trop au début (une semaine incomplète) sont ignorés.
-func moyennesParSemaine(serie []jourCCU) []PointSemaine {
-	sort.Slice(serie, func(a, b int) bool { return serie[a].Date < serie[b].Date }) // du plus ancien au plus récent
-
-	points := []PointSemaine{}
-	for fin := len(serie); fin-joursSemaine >= 0; fin -= joursSemaine {
-		bloc := serie[fin-joursSemaine : fin]
-		somme := 0.0
-		for _, j := range bloc {
-			somme += j.Avg
+// preparerPoints lit les dates, range les jours du plus ancien au plus récent
+// et ne garde que la dernière année.
+func preparerPoints(serie []jourCCU) []pointJour {
+	points := make([]pointJour, 0, len(serie))
+	for _, j := range serie {
+		t, err := time.Parse("2006-01-02", j.Date)
+		if err != nil {
+			continue // une ligne inattendue : on l'ignore
 		}
-		points = append(points, PointSemaine{Debut: bloc[0].Date, Moyenne: somme / joursSemaine})
+		points = append(points, pointJour{Date: t, Joueurs: j.Avg})
 	}
+	sort.Slice(points, func(a, b int) bool { return points[a].Date.Before(points[b].Date) })
 
-	// On a construit du plus récent au plus ancien : on retourne la liste.
-	for i, j := 0, len(points)-1; i < j; i, j = i+1, j-1 {
-		points[i], points[j] = points[j], points[i]
-	}
-	if len(points) > maxSemaines {
-		points = points[len(points)-maxSemaines:]
+	if len(points) > maxJours {
+		points = points[len(points)-maxJours:]
 	}
 	return points
+}
+
+// indicesExtremes retourne la position du jour le plus joué et celle du jour le moins joué.
+func indicesExtremes(points []pointJour) (imax, imin int) {
+	for i, p := range points {
+		if p.Joueurs > points[imax].Joueurs {
+			imax = i
+		}
+		if p.Joueurs < points[imin].Joueurs {
+			imin = i
+		}
+	}
+	return imax, imin
 }
 
 // ---------- 4. Le graphique (SVG dessiné par Go) ----------
@@ -277,14 +282,8 @@ func espaces(n int) string {
 	return b.String()
 }
 
-// jourCourt transforme "2026-08-06" en "06/08".
-func jourCourt(date string) string {
-	t, err := time.Parse("2006-01-02", date)
-	if err != nil {
-		return date
-	}
-	return t.Format("02/01")
-}
+// moisCourts : les noms de mois affichés sous la courbe (assez courts pour tenir 12 fois côte à côte).
+var moisCourts = [...]string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."}
 
 // pasGraduation choisit l'écart entre deux graduations, parmi des valeurs "rondes" (1, 2 ou 5 × 10, 100, 1000...).
 // etendue = écart entre la plus petite et la plus grande valeur du graphique. On vise environ 5 graduations.
@@ -308,9 +307,22 @@ func pasGraduation(etendue float64) float64 {
 	}
 }
 
-// graphiqueSemaines dessine la courbe. Retourne "" s'il y a moins de 2 semaines (rien à relier).
-func graphiqueSemaines(points []PointSemaine) template.HTML {
+// Les couleurs des extrêmes. Elles sont écrites "en ligne" dans le SVG (un style placé directement
+// sur l'élément l'emporte sur style.css). Après la virgule : la couleur de secours, utilisée si la variable
+// n'existe pas (par exemple si le navigateur affiche encore une ancienne version de style.css).
+const (
+	couleurVert  = "var(--vert,#5dff7a)"
+	couleurRouge = "var(--rouge,#ff4d4d)"
+)
+
+// graphiqueJours dessine la courbe jour par jour. Retourne "" s'il y a moins de 2 jours (rien à relier).
+func graphiqueJours(points []pointJour) template.HTML {
 	if len(points) < 2 {
+		return ""
+	}
+	premierJour, dernierJour := points[0].Date, points[len(points)-1].Date
+	duree := dernierJour.Sub(premierJour).Hours()
+	if duree <= 0 {
 		return ""
 	}
 
@@ -319,13 +331,13 @@ func graphiqueSemaines(points []PointSemaine) template.HTML {
 	const gauche, droite, haut, bas = 90.0, 580.0, 20.0, 160.0
 
 	// Échelle verticale : de la plus petite à la plus grande valeur, avec un peu de marge.
-	vmin, vmax := points[0].Moyenne, points[0].Moyenne
+	vmin, vmax := points[0].Joueurs, points[0].Joueurs
 	for _, p := range points {
-		if p.Moyenne < vmin {
-			vmin = p.Moyenne
+		if p.Joueurs < vmin {
+			vmin = p.Joueurs
 		}
-		if p.Moyenne > vmax {
-			vmax = p.Moyenne
+		if p.Joueurs > vmax {
+			vmax = p.Joueurs
 		}
 	}
 	marge := (vmax - vmin) * 0.1
@@ -337,15 +349,23 @@ func graphiqueSemaines(points []PointSemaine) template.HTML {
 		vmin = 0
 	}
 
-	// y renvoie la hauteur (dans le dessin) d'une valeur.
+	// x et y convertissent une date / une valeur en position dans le dessin.
+	x := func(d time.Time) float64 {
+		return gauche + d.Sub(premierJour).Hours()/duree*(droite-gauche)
+	}
 	y := func(valeur float64) float64 {
 		return bas - (valeur-vmin)/(vmax-vmin)*(bas-haut)
 	}
 
-	var b strings.Builder
-	b.WriteString(`<svg viewBox="0 0 600 200" role="img" aria-label="Moyenne hebdomadaire des joueurs">`)
+	// Les deux jours extrêmes.
+	imax, imin := indicesExtremes(points)
+	jourMax, jourMin := points[imax], points[imin]
+	yMax, yMin := y(jourMax.Joueurs), y(jourMin.Joueurs)
 
-	// Graduation : un trait + un nombre rond à chaque multiple du "pas" qui tombe dans le graphique.
+	var b strings.Builder
+	b.WriteString(`<svg viewBox="0 0 600 206" role="img" aria-label="Nombre moyen de joueurs par jour">`)
+
+	// --- Graduation verticale : un trait + un nombre rond à chaque multiple du "pas".
 	pas := pasGraduation(vmax - vmin)
 	premier := math.Ceil(vmin / pas)
 	dernier := math.Floor(vmax / pas)
@@ -353,24 +373,58 @@ func graphiqueSemaines(points []PointSemaine) template.HTML {
 	for k := premier; k <= dernier; k++ {
 		fmt.Fprintf(&b, `<path d="M%.0f %.1fH%.0f"/>`, gauche, y(k*pas), droite)
 	}
+	// --- Graduation horizontale : un trait vertical au 1er de chaque mois.
+	mois := time.Date(premierJour.Year(), premierJour.Month(), 1, 0, 0, 0, 0, time.UTC)
+	if mois.Before(premierJour) {
+		mois = mois.AddDate(0, 1, 0)
+	}
+	for ; !mois.After(dernierJour); mois = mois.AddDate(0, 1, 0) {
+		fmt.Fprintf(&b, `<path d="M%.1f %.0fV%.0f"/>`, x(mois), haut, bas+5)
+	}
 	b.WriteString(`</g>`)
+
+	// Nombres ronds à gauche. On saute ceux qui toucheraient la valeur exacte d'un extrême.
 	for k := premier; k <= dernier; k++ {
-		fmt.Fprintf(&b, `<text x="%.0f" y="%.1f" text-anchor="end">%s</text>`, gauche-6, y(k*pas)+5, espaces(int(k*pas)))
+		yk := y(k * pas)
+		if math.Abs(yk-yMax) < 16 || math.Abs(yk-yMin) < 16 {
+			continue
+		}
+		fmt.Fprintf(&b, `<text x="%.0f" y="%.1f" text-anchor="end">%s</text>`, gauche-6, yk+5, espaces(int(k*pas)))
 	}
 
-	// dates sous la courbe (première et dernière semaine)
-	fmt.Fprintf(&b, `<text x="%.0f" y="188" text-anchor="start">%s</text>`, gauche, jourCourt(points[0].Debut))
-	fmt.Fprintf(&b, `<text x="%.0f" y="188" text-anchor="end">%s</text>`, droite, jourCourt(points[len(points)-1].Debut))
+	// Noms de mois sous le graphique.
+	mois = time.Date(premierJour.Year(), premierJour.Month(), 1, 0, 0, 0, 0, time.UTC)
+	if mois.Before(premierJour) {
+		mois = mois.AddDate(0, 1, 0)
+	}
+	for ; !mois.After(dernierJour); mois = mois.AddDate(0, 1, 0) {
+		fmt.Fprintf(&b, `<text x="%.1f" y="180" text-anchor="middle">%s</text>`, x(mois), moisCourts[mois.Month()-1])
+	}
 
-	// la courbe
-	var coords []string
-	for i, p := range points {
-		x := gauche + float64(i)*(droite-gauche)/float64(len(points)-1)
-		coords = append(coords, fmt.Sprintf("%.1f,%.1f", x, y(p.Moyenne)))
+	// Première et dernière date de l'historique, sur une ligne à part.
+	fmt.Fprintf(&b, `<text x="%.0f" y="201" text-anchor="start">%s</text>`, gauche, premierJour.Format("02/01"))
+	fmt.Fprintf(&b, `<text x="%.0f" y="201" text-anchor="end">%s</text>`, droite, dernierJour.Format("02/01"))
+
+	// --- Les extrêmes : un trait pointillé de l'axe jusqu'au point, et la valeur exacte écrite sur l'axe.
+	extreme := func(p pointJour, yp float64, couleur string) {
+		fmt.Fprintf(&b, `<path d="M%.0f %.1fH%.1f" fill="none" stroke-dasharray="4 4" style="stroke:%s"/>`, gauche, yp, x(p.Date), couleur)
+		fmt.Fprintf(&b, `<text x="%.0f" y="%.1f" text-anchor="end" style="fill:%s">%s</text>`, gauche-6, yp+5, couleur, espaces(int(math.Round(p.Joueurs))))
+	}
+	extreme(jourMax, yMax, couleurVert)
+	extreme(jourMin, yMin, couleurRouge)
+
+	// --- La courbe
+	coords := make([]string, 0, len(points))
+	for _, p := range points {
+		coords = append(coords, fmt.Sprintf("%.1f,%.1f", x(p.Date), y(p.Joueurs)))
 	}
 	fmt.Fprintf(&b, `<polyline class="courbe" points="%s"/>`, strings.Join(coords, " "))
-	b.WriteString(`</svg>`)
 
+	// --- Un carré sur chacun des deux jours extrêmes, par-dessus la courbe.
+	fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="10" height="10" style="fill:%s"/>`, x(jourMax.Date)-5, yMax-5, couleurVert)
+	fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="10" height="10" style="fill:%s"/>`, x(jourMin.Date)-5, yMin-5, couleurRouge)
+
+	b.WriteString(`</svg>`)
 	return template.HTML(b.String())
 }
 
@@ -380,6 +434,8 @@ func graphiqueSemaines(points []PointSemaine) template.HTML {
 type DonneesCensus struct {
 	Census   *Census       // nil si pas de nombre de joueurs
 	ChartSVG template.HTML // vide si pas assez d'historique
+	Plus     *Extreme      // jour le plus joué (nil si pas de courbe)
+	Moins    *Extreme      // jour le moins joué (nil si pas de courbe)
 	Absent   bool          // true seulement si le jeu n'est pas référencé par The Game Census
 }
 
@@ -435,7 +491,13 @@ func CensusPourJeu(titre string) (DonneesCensus, bool) {
 	if err := getJSON(urlCensusCCU+id, &historique); err != nil {
 		log.Println("Census (historique", id, ") :", err)
 	} else {
-		d.ChartSVG = graphiqueSemaines(moyennesParSemaine(historique.Series))
+		points := preparerPoints(historique.Series)
+		d.ChartSVG = graphiqueJours(points)
+		if d.ChartSVG != "" {
+			imax, imin := indicesExtremes(points)
+			d.Plus = &Extreme{Date: points[imax].Date.Format("02/01"), Joueurs: espaces(int(math.Round(points[imax].Joueurs)))}
+			d.Moins = &Extreme{Date: points[imin].Date.Format("02/01"), Joueurs: espaces(int(math.Round(points[imin].Joueurs)))}
+		}
 	}
 
 	if d.Census == nil && d.ChartSVG == "" {

@@ -161,6 +161,8 @@ func fiche(w http.ResponseWriter, r *http.Request) {
 	if donnees, ok := CensusPourJeu(jeu.Title); ok {
 		page.Census = donnees.Census
 		page.ChartSVG = donnees.ChartSVG
+		page.Plus = donnees.Plus
+		page.Moins = donnees.Moins
 		page.AvecCensus = true // ajoute la source Census (licence CC BY 4.0) dans le pied de page
 	} else {
 		page.CensusAbsent = donnees.Absent // jeu inconnu de Census : le gabarit affiche une petite note
