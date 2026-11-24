@@ -127,6 +127,11 @@ input:focus,select:focus{border-color:var(--cyan)}
 .graph svg{width:100%;height:auto;shape-rendering:crispEdges;background:var(--ombre)}
 .graph svg .barre{fill:var(--rose)} .graph svg .courbe{stroke:var(--vert);fill:none;stroke-width:3}
 .graph svg text{fill:var(--texte);font-family:var(--corps);font-size:14px}
+:root{--rouge:#ff4d4d}
+.sans-census{color:var(--discret);margin-bottom:2rem}
+.extreme{margin:.75rem 0 0}
+.extreme-max{color:var(--vert)}
+.extreme-min{color:var(--rouge)}
 .captures{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 .captures img{border:4px solid var(--texte)}
 
