@@ -18,6 +18,7 @@ import (
 	"html/template"
 	"io"
 	"log"
+	"math"
 	"net/http"
 	"sort"
 	"strconv"
@@ -285,14 +286,37 @@ func jourCourt(date string) string {
 	return t.Format("02/01")
 }
 
+// pasGraduation choisit l'écart entre deux graduations, parmi des valeurs "rondes" (1, 2 ou 5 × 10, 100, 1000...).
+// etendue = écart entre la plus petite et la plus grande valeur du graphique. On vise environ 5 graduations.
+//   etendue 50 000  -> pas de 10 000      etendue 500 -> pas de 100
+func pasGraduation(etendue float64) float64 {
+	brut := etendue / 5
+	if brut <= 0 {
+		return 1
+	}
+	puissance := math.Pow(10, math.Floor(math.Log10(brut))) // 1, 10, 100, 1000...
+	n := brut / puissance                                   // entre 1 et 10
+	switch {
+	case n <= 1:
+		return puissance
+	case n <= 2:
+		return 2 * puissance
+	case n <= 5:
+		return 5 * puissance
+	default:
+		return 10 * puissance
+	}
+}
+
 // graphiqueSemaines dessine la courbe. Retourne "" s'il y a moins de 2 semaines (rien à relier).
 func graphiqueSemaines(points []PointSemaine) template.HTML {
 	if len(points) < 2 {
 		return ""
 	}
 
-	// Le cadre du dessin : x va de 70 à 580, y de 20 (haut) à 160 (bas).
-	const gauche, droite, haut, bas = 70.0, 580.0, 20.0, 160.0
+	// Le cadre du dessin : x va de 90 à 580, y de 20 (haut) à 160 (bas).
+	// La marge de gauche est large pour loger des nombres comme "1 000 000".
+	const gauche, droite, haut, bas = 90.0, 580.0, 20.0, 160.0
 
 	// Échelle verticale : de la plus petite à la plus grande valeur, avec un peu de marge.
 	vmin, vmax := points[0].Moyenne, points[0].Moyenne
@@ -313,24 +337,37 @@ func graphiqueSemaines(points []PointSemaine) template.HTML {
 		vmin = 0
 	}
 
-	var coords []string
-	for i, p := range points {
-		x := gauche + float64(i)*(droite-gauche)/float64(len(points)-1)
-		y := bas - (p.Moyenne-vmin)/(vmax-vmin)*(bas-haut)
-		coords = append(coords, fmt.Sprintf("%.1f,%.1f", x, y))
+	// y renvoie la hauteur (dans le dessin) d'une valeur.
+	y := func(valeur float64) float64 {
+		return bas - (valeur-vmin)/(vmax-vmin)*(bas-haut)
 	}
 
 	var b strings.Builder
 	b.WriteString(`<svg viewBox="0 0 600 200" role="img" aria-label="Moyenne hebdomadaire des joueurs">`)
-	// lignes de repère
-	fmt.Fprintf(&b, `<g stroke="#2c2460"><path d="M%.0f %.0fH%.0fM%.0f %.0fH%.0f"/></g>`, gauche, haut, droite, gauche, bas, droite)
-	// valeurs à gauche (haut et bas du cadre)
-	fmt.Fprintf(&b, `<text x="%.0f" y="%.0f" text-anchor="end">%s</text>`, gauche-6, haut+5, espaces(int(vmax)))
-	fmt.Fprintf(&b, `<text x="%.0f" y="%.0f" text-anchor="end">%s</text>`, gauche-6, bas+5, espaces(int(vmin)))
+
+	// Graduation : un trait + un nombre rond à chaque multiple du "pas" qui tombe dans le graphique.
+	pas := pasGraduation(vmax - vmin)
+	premier := math.Ceil(vmin / pas)
+	dernier := math.Floor(vmax / pas)
+	b.WriteString(`<g stroke="#2c2460">`)
+	for k := premier; k <= dernier; k++ {
+		fmt.Fprintf(&b, `<path d="M%.0f %.1fH%.0f"/>`, gauche, y(k*pas), droite)
+	}
+	b.WriteString(`</g>`)
+	for k := premier; k <= dernier; k++ {
+		fmt.Fprintf(&b, `<text x="%.0f" y="%.1f" text-anchor="end">%s</text>`, gauche-6, y(k*pas)+5, espaces(int(k*pas)))
+	}
+
 	// dates sous la courbe (première et dernière semaine)
 	fmt.Fprintf(&b, `<text x="%.0f" y="188" text-anchor="start">%s</text>`, gauche, jourCourt(points[0].Debut))
 	fmt.Fprintf(&b, `<text x="%.0f" y="188" text-anchor="end">%s</text>`, droite, jourCourt(points[len(points)-1].Debut))
+
 	// la courbe
+	var coords []string
+	for i, p := range points {
+		x := gauche + float64(i)*(droite-gauche)/float64(len(points)-1)
+		coords = append(coords, fmt.Sprintf("%.1f,%.1f", x, y(p.Moyenne)))
+	}
 	fmt.Fprintf(&b, `<polyline class="courbe" points="%s"/>`, strings.Join(coords, " "))
 	b.WriteString(`</svg>`)
 
@@ -343,6 +380,7 @@ func graphiqueSemaines(points []PointSemaine) template.HTML {
 type DonneesCensus struct {
 	Census   *Census       // nil si pas de nombre de joueurs
 	ChartSVG template.HTML // vide si pas assez d'historique
+	Absent   bool          // true seulement si le jeu n'est pas référencé par The Game Census
 }
 
 type censusEnCache struct {
@@ -357,6 +395,7 @@ var (
 
 // CensusPourJeu cherche le jeu sur The Game Census à partir de son titre FreeToGame.
 // Le booléen vaut false si on n'a rien à afficher (jeu absent, API en panne...) : ce n'est pas une erreur.
+// Absent distingue le cas "jeu inconnu de Census" (on l'explique au visiteur) d'une simple panne (on reste discret).
 func CensusPourJeu(titre string) (DonneesCensus, bool) {
 	index, err := IndexCensus()
 	if err != nil {
@@ -364,7 +403,7 @@ func CensusPourJeu(titre string) (DonneesCensus, bool) {
 	}
 	entree, trouve := index[normaliser(titre)]
 	if !trouve {
-		return DonneesCensus{}, false // jeu pas référencé sur The Game Census (ex : jeu hors Steam)
+		return DonneesCensus{Absent: true}, false // jeu pas référencé sur The Game Census (ex : jeu hors Steam)
 	}
 
 	censusMu.Lock()

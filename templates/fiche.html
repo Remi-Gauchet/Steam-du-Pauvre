@@ -32,4 +32,9 @@
 </section>
 {{end}}
 
+{{/* Jeu inconnu de The Game Census (souvent un jeu hors Steam) : on explique l'absence des joueurs */}}
+{{if .CensusAbsent}}
+<p class="sans-census">Pas de statistiques de joueurs pour ce jeu : il n'est pas référencé sur Steam (The Game Census).</p>
+{{end}}
+
 {{template "footer" .}}

@@ -45,7 +45,8 @@ type pageFiche struct {
 	Game     Jeu
 	Detail   *JeuDetail     // nil tant que la route /api/game?id= n'est pas appelée : le bloc est alors masqué
 	Census   *Census        // nil tant que la 2e API n'est pas branchée (ou si le jeu n'est pas sur Steam)
-	ChartSVG template.HTML  // courbe des joueurs par jour, vide si pas de données
+	ChartSVG template.HTML  // courbe des joueurs par semaine, vide si pas de données
+	CensusAbsent bool       // true si le jeu n'est pas référencé par The Game Census (affiche une petite note)
 }
 
 // Census : le nombre de joueurs d'un jeu (2e API : The Game Census).
