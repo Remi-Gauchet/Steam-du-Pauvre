@@ -5,10 +5,6 @@
   <img src="{{.Thumbnail}}" alt="Image du jeu {{.Title}}">
   <div class="joueurs pix">
     <div class="label">Fiche du jeu</div>
-    {{with $.Census}}
-      <div class="compteur">{{.Current}}</div>
-      <span class="live">joueurs en ligne en ce moment</span>
-    {{end}}
     <dl class="infos">
       <dt>Genre</dt><dd>{{.Genre}}</dd>
       <dt>Plateforme</dt><dd>{{.Platform}}</dd>
@@ -17,22 +13,23 @@
       <dt>Sortie</dt><dd>{{.ReleaseDate}}</dd>
       {{with $.Census}}<dt>Pic sur 30 jours</dt><dd>{{.Peak}}</dd>{{end}}
     </dl>
+    {{with $.Census}}
+      <div class="label">Joueurs en ligne</div>
+      <div class="compteur">{{.Current}}</div>
+      <span class="live">au dernier relevé{{if .Date}} ({{.Date}}){{end}}</span>
+    {{end}}
     <p><a class="btn" href="{{.FreeToGameProfileURL}}" rel="noopener">Voir sur FreeToGame</a></p>
   </div>
 </section>
-<section class="bloc pix"><h2>À propos du jeu</h2><p>{{.ShortDescription}}</p></section>
+<section class="bloc pix"><h2>À propos du jeu</h2><p>{{if and $.Detail $.Detail.Description}}{{$.Detail.Description}}{{else}}{{.ShortDescription}}{{end}}</p></section>
 {{end}}
 
-{{/* Courbe des joueurs : seulement si le serveur envoie .ChartSVG (2e API) */}}
+{{/* Courbe des joueurs (moyenne par semaine) : seulement si le serveur envoie .ChartSVG (2e API) */}}
 {{if .ChartSVG}}
 <section class="bloc pix graph" aria-labelledby="g-titre">
-  <h2 id="g-titre">Joueurs par jour</h2>
+  <h2 id="g-titre">Joueurs par semaine (moyenne)</h2>
   {{.ChartSVG}}
 </section>
 {{end}}
 
-{{/* Ce bloc ne s'affiche que si le serveur envoie .Detail (route /api/game?id=) */}}
-{{with .Detail}}
-<section class="bloc pix"><h2>Description</h2><p>{{.Description}}</p></section>
-{{end}}
 {{template "footer" .}}

@@ -142,11 +142,29 @@ func fiche(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Detail, Census et ChartSVG restent vides : le gabarit masque alors ces blocs.
-	render(w, http.StatusOK, "fiche.html", pageFiche{
-		Base: Base{Titre: jeu.Title, Nav: "catalogue"},
-		Game: jeu,
-	})
+	// La description longue vient d'un 2e appel à FreeToGame. S'il échoue, ce n'est pas grave :
+	// on affiche quand même la page (Detail reste nil et le gabarit garde la description courte).
+	detail, err := DetailParID(id)
+	if err != nil {
+		log.Println("détail du jeu", id, ":", err)
+		detail = nil
+	}
+
+	page := pageFiche{
+		Base:   Base{Titre: jeu.Title, Nav: "catalogue"},
+		Game:   jeu,
+		Detail: detail,
+	}
+
+	// 2e API : The Game Census. Si le jeu n'y est pas (ou si l'API ne répond pas), ok vaut false :
+	// Census et ChartSVG restent vides et le gabarit masque simplement ces blocs, sans erreur.
+	if donnees, ok := CensusPourJeu(jeu.Title); ok {
+		page.Census = donnees.Census
+		page.ChartSVG = donnees.ChartSVG
+		page.AvecCensus = true // ajoute la source Census (licence CC BY 4.0) dans le pied de page
+	}
+
+	render(w, http.StatusOK, "fiche.html", page)
 }
 
 // aPropos : page statique, pas besoin de données.
@@ -206,6 +224,10 @@ func suggestions(w http.ResponseWriter, r *http.Request) {
 // ---------- Démarrage ----------
 
 func main() {
+	// On télécharge la liste des jeux de The Game Census dès le démarrage, en arrière-plan,
+	// pour que la première fiche consultée n'ait pas à l'attendre.
+	go IndexCensus()
+
 	// Les fichiers du dossier static/ (style.css, suggest.js) sont servis tels quels.
 	http.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
 

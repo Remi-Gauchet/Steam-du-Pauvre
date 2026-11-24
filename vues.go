@@ -52,6 +52,7 @@ type pageFiche struct {
 type Census struct {
 	Current int // joueurs en ce moment : ccu.latest
 	Peak    int // pic sur 30 jours : ccu.peak_30d
+	Date    string // jour du dernier relevé, ex : "20/11" : ccu.latest_at
 }
 
 type pageErreur struct {
