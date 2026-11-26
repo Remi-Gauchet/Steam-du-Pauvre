@@ -54,7 +54,7 @@ func lireCriteres(q url.Values) (Criteres, bool) {
 	}
 
 	switch c.Sort {
-	case "", "nom", "date", "ancien":
+	case "", "nom", "date", "ancien", "joueurs":
 	default:
 		return c, false
 	}
@@ -129,6 +129,13 @@ func trier(liste []Jeu, tri string) {
 		sort.SliceStable(liste, func(i, j int) bool {
 			if liste[i].ReleaseDate != liste[j].ReleaseDate {
 				return liste[i].ReleaseDate > liste[j].ReleaseDate
+			}
+			return titre(liste[i]) < titre(liste[j])
+		})
+	case "joueurs":
+		sort.SliceStable(liste, func(i, j int) bool {
+			if liste[i].Players != liste[j].Players {
+				return liste[i].Players > liste[j].Players
 			}
 			return titre(liste[i]) < titre(liste[j])
 		})

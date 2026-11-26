@@ -22,7 +22,7 @@
   </label>
   <label>Trier par
     <select name="sort">
-      {{if .HasPlayers}}<option value="joueurs" {{if eq .Sort "joueurs"}}selected{{end}}>Joueurs en ligne</option>{{end}}
+      {{if .HasPlayers}}<option value="joueurs" {{if eq .Sort "joueurs"}}selected{{end}}>Plus joués</option>{{end}}
       <option value="nom" {{if eq .Sort "nom"}}selected{{end}}>Nom (A-Z)</option>
       <option value="date" {{if eq .Sort "date"}}selected{{end}}>Plus récents</option>
       <option value="ancien" {{if eq .Sort "ancien"}}selected{{end}}>Plus anciens</option>

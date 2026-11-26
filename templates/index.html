@@ -35,6 +35,13 @@
   <ul class="grille">{{range .Nouveautes}}{{template "carte" .}}{{end}}</ul>
 </section>
 
+{{if .Populaires}}
+<section aria-labelledby="populaires">
+  <h2 id="populaires">Les plus joués</h2>
+  <ul class="grille">{{range .Populaires}}{{template "carte" .}}{{end}}</ul>
+</section>
+{{end}}
+
 <section class="stats" aria-label="Chiffres du catalogue">
   <div class="stat pix"><b>{{.TotalGames}}</b>jeux gratuits</div>
   <div class="stat pix"><b>{{.TotalGenres}}</b>genres</div>

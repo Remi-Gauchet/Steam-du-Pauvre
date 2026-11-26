@@ -41,7 +41,7 @@ func accueil(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	jeux, err := Collection()
+	jeux, avecJoueurs, err := CollectionAvecJoueurs()
 	if err != nil {
 		erreur(w, http.StatusBadGateway, "Impossible de récupérer les jeux pour le moment.")
 		return
@@ -52,6 +52,17 @@ func accueil(w http.ResponseWriter, r *http.Request) {
 	trier(recents, "date")
 	if len(recents) > 6 {
 		recents = recents[:6]
+	}
+
+	// Les 6 jeux les plus joués (même principe : on trie une COPIE).
+	// Tant que les nombres de joueurs ne sont pas chargés, la liste reste vide et la section est masquée.
+	var populaires []Jeu
+	if avecJoueurs {
+		populaires = append([]Jeu(nil), jeux...)
+		trier(populaires, "joueurs")
+		if len(populaires) > 6 {
+			populaires = populaires[:6]
+		}
 	}
 
 	// Le genre le plus fourni : on compte les jeux par genre.
@@ -71,6 +82,7 @@ func accueil(w http.ResponseWriter, r *http.Request) {
 		TotalGenres: len(genres),
 		TopGenre:    topGenre,
 		Nouveautes:  recents,
+		Populaires:  populaires,
 		Genres:      genres,
 	})
 }
@@ -86,11 +98,21 @@ func catalogue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// 2. On récupère les jeux (depuis le cache si possible).
-	jeux, err := Collection()
+	// 2. On récupère les jeux, avec leur nombre de joueurs (depuis le cache si possible).
+	jeux, avecJoueurs, err := CollectionAvecJoueurs()
 	if err != nil {
 		erreur(w, http.StatusBadGateway, "Impossible de récupérer les jeux pour le moment.")
 		return
+	}
+
+	// Tri par défaut (quand le visiteur n'a rien choisi) : les plus joués d'abord.
+	// Tant que les nombres de joueurs ne sont pas chargés, on garde l'ordre alphabétique.
+	if c.Sort == "" {
+		if avecJoueurs {
+			c.Sort = "joueurs"
+		} else {
+			c.Sort = "nom"
+		}
 	}
 
 	// 3. Le travail de catalogue.go : filtrer, trier, découper en pages.
@@ -117,6 +139,7 @@ func catalogue(w http.ResponseWriter, r *http.Request) {
 		Platform:       c.Platform,
 		Year:           q.Get("year"), // en texte : le champ du formulaire peut rester vide
 		Sort:           tri,
+		HasPlayers:     avecJoueurs,
 		Genres:         genresDe(jeux),
 		Platforms:      plateformes(jeux),
 		PrevURL:        res.PrevURL,
@@ -154,13 +177,6 @@ func fiche(w http.ResponseWriter, r *http.Request) {
 		Base:   Base{Titre: jeu.Title, Nav: "catalogue"},
 		Game:   jeu,
 		Detail: detail,
-	}
-	// Bouton du bas : FreeToGame par défaut, Steam si le jeu y est référencé.
-	page.LienBouton = jeu.FreeToGameProfileURL
-	page.LibelleLien = "Voir sur FreeToGame"
-	if steamID, ok := SteamIDPourJeu(jeu.Title); ok {
-		page.LienBouton = "https://store.steampowered.com/app/" + strconv.Itoa(steamID)
-		page.LibelleLien = "Voir sur Steam"
 	}
 
 	// 2e API : The Game Census. Si le jeu n'y est pas (ou si l'API ne répond pas), ok vaut false :
@@ -238,6 +254,11 @@ func main() {
 	// On télécharge la liste des jeux de The Game Census dès le démarrage, en arrière-plan,
 	// pour que la première fiche consultée n'ait pas à l'attendre.
 	go IndexCensus()
+
+	// Nombre de joueurs de chaque jeu : on relit d'abord la sauvegarde sur le disque (instantané),
+	// puis on rafraîchit en arrière-plan si elle est trop vieille (voir joueurs.go).
+	chargerSauvegardeJoueurs()
+	go lancerRafraichissementJoueurs()
 
 	// Les fichiers du dossier static/ (style.css, suggest.js) sont servis tels quels.
 	http.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
