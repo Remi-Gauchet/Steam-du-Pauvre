@@ -33,7 +33,7 @@ type pageCatalogue struct {
 	Base
 	Games                            []Jeu // les jeux de la page courante
 	Total, Page, TotalPages, PerPage int
-	PerPageChoices                   []int // {10, 20, 30}
+	PerPageChoices                   []int  // {10, 20, 30}
 	Genre, Platform, Year, Sort      string // valeurs choisies : le formulaire les garde
 	Genres, Platforms                []string
 	PrevURL, NextURL                 string // "" s'il n'y a pas de page précédente / suivante
@@ -42,13 +42,15 @@ type pageCatalogue struct {
 
 type pageFiche struct {
 	Base
-	Game     Jeu
-	Detail   *JeuDetail     // nil tant que la route /api/game?id= n'est pas appelée : le bloc est alors masqué
-	Census   *Census        // nil tant que la 2e API n'est pas branchée (ou si le jeu n'est pas sur Steam)
-	ChartSVG template.HTML  // courbe des joueurs jour par jour, vide si pas de données
-	Plus     *Extreme       // jour le plus joué (nil si pas de courbe)
-	Moins    *Extreme       // jour le moins joué (nil si pas de courbe)
-	CensusAbsent bool       // true si le jeu n'est pas référencé par The Game Census (affiche une petite note)
+	Game         Jeu
+	Detail       *JeuDetail    // nil tant que la route /api/game?id= n'est pas appelée : le bloc est alors masqué
+	Census       *Census       // nil tant que la 2e API n'est pas branchée (ou si le jeu n'est pas sur Steam)
+	ChartSVG     template.HTML // courbe des joueurs jour par jour, vide si pas de données
+	Plus         *Extreme      // jour le plus joué (nil si pas de courbe)
+	Moins        *Extreme      // jour le moins joué (nil si pas de courbe)
+	CensusAbsent bool          // true si le jeu n'est pas référencé par The Game Census (affiche une petite note)
+	LienBouton   string        // adresse du bouton du bas (Steam ou FreeToGame)
+	LibelleLien  string        // texte du bouton
 }
 
 // Extreme : un jour remarquable de la courbe, déjà mis en forme pour l'affichage.
@@ -59,8 +61,8 @@ type Extreme struct {
 
 // Census : le nombre de joueurs d'un jeu (2e API : The Game Census).
 type Census struct {
-	Current int // joueurs en ce moment : ccu.latest
-	Peak    int // pic sur 30 jours : ccu.peak_30d
+	Current int    // joueurs en ce moment : ccu.latest
+	Peak    int    // pic sur 30 jours : ccu.peak_30d
 	Date    string // jour du dernier relevé, ex : "20/11" : ccu.latest_at
 }
 

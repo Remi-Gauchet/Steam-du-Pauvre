@@ -155,6 +155,13 @@ func fiche(w http.ResponseWriter, r *http.Request) {
 		Game:   jeu,
 		Detail: detail,
 	}
+	// Bouton du bas : FreeToGame par défaut, Steam si le jeu y est référencé.
+	page.LienBouton = jeu.FreeToGameProfileURL
+	page.LibelleLien = "Voir sur FreeToGame"
+	if steamID, ok := SteamIDPourJeu(jeu.Title); ok {
+		page.LienBouton = "https://store.steampowered.com/app/" + strconv.Itoa(steamID)
+		page.LibelleLien = "Voir sur Steam"
+	}
 
 	// 2e API : The Game Census. Si le jeu n'y est pas (ou si l'API ne répond pas), ok vaut false :
 	// Census et ChartSVG restent vides et le gabarit masque simplement ces blocs, sans erreur.
