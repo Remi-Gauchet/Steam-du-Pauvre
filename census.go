@@ -287,7 +287,8 @@ var moisCourts = [...]string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "
 
 // pasGraduation choisit l'écart entre deux graduations, parmi des valeurs "rondes" (1, 2 ou 5 × 10, 100, 1000...).
 // etendue = écart entre la plus petite et la plus grande valeur du graphique. On vise environ 5 graduations.
-//   etendue 50 000  -> pas de 10 000      etendue 500 -> pas de 100
+//
+//	etendue 50 000  -> pas de 10 000      etendue 500 -> pas de 100
 func pasGraduation(etendue float64) float64 {
 	brut := etendue / 5
 	if brut <= 0 {
@@ -505,4 +506,19 @@ func CensusPourJeu(titre string) (DonneesCensus, bool) {
 	}
 	censusCache[entree.AppID] = censusEnCache{donnees: d, date: time.Now()}
 	return d, true
+}
+
+// SteamIDPourJeu retourne l'identifiant Steam (app_id) d'un jeu FreeToGame, retrouvé par son titre.
+// Le booléen vaut false si le jeu n'est pas sur Steam (ou si l'index Census est indisponible).
+// Elle ne dépend pas des statistiques de joueurs : le lien Steam marche même si l'historique est en panne.
+func SteamIDPourJeu(titre string) (int, bool) {
+	index, err := IndexCensus()
+	if err != nil {
+		return 0, false
+	}
+	entree, trouve := index[normaliser(titre)]
+	if !trouve {
+		return 0, false
+	}
+	return entree.AppID, true
 }

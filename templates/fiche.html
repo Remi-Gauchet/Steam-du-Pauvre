@@ -18,7 +18,7 @@
       <div class="compteur">{{.Current}}</div>
       <span class="live">au dernier relevé{{if .Date}} ({{.Date}}){{end}}</span>
     {{end}}
-    <p><a class="btn" href="{{.FreeToGameProfileURL}}" rel="noopener">Voir sur FreeToGame</a></p>
+    <p><a class="btn" href="{{$.LienBouton}}" target="_blank" rel="noopener">{{$.LibelleLien}}</a></p>
   </div>
 </section>
 <section class="bloc pix"><h2>À propos du jeu</h2><p>{{if and $.Detail $.Detail.Description}}{{$.Detail.Description}}{{else}}{{.ShortDescription}}{{end}}</p></section>
