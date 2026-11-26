@@ -25,6 +25,7 @@ type pageIndex struct {
 	TotalPlayers            int // 0 tant que la 2e API n'est pas branchée : le compteur affiche alors le nombre de jeux
 	TopGenre                string
 	Nouveautes              []Jeu         // les jeux les plus récents (6 par exemple)
+	Populaires              []Jeu         // les jeux les plus joués (vide tant que les joueurs ne sont pas chargés)
 	Genres                  []string      // pour les boutons de genre
 	GraphSVG                template.HTML // graphique SVG calculé par le serveur (vide = pas de graphique)
 }
