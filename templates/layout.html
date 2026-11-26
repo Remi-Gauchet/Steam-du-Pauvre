@@ -1,5 +1,5 @@
 {{define "header"}}<!DOCTYPE html>
-<html lang="fr">
+<html lang="fr"{{if .Theme}} data-theme="{{.Theme}}"{{end}}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/style.css?v=2">
   <script src="/static/suggest.js" defer></script>
 </head>
 <body>
@@ -34,6 +34,10 @@
     <button type="submit">GO</button>
     <ul class="sug" id="sug" role="listbox" hidden></ul>
   </form>
+  <div class="theme-switch">
+    <a class="theme-toggle vers-clair" href="/theme?mode=light">Mode clair</a>
+    <a class="theme-toggle vers-sombre" href="/theme?mode=dark">Mode sombre</a>
+  </div>
 </header>
 <main class="wrap"> 
 {{end}}

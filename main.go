@@ -37,13 +37,13 @@ func rang(titre, q string) int {
 // c'est ici qu'on renvoie la vraie erreur 404.
 func accueil(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" {
-		erreur(w, http.StatusNotFound, "Cette adresse n'existe pas.")
+		erreur(w, r, http.StatusNotFound, "Cette adresse n'existe pas.")
 		return
 	}
 
 	jeux, avecJoueurs, err := CollectionAvecJoueurs()
 	if err != nil {
-		erreur(w, http.StatusBadGateway, "Impossible de récupérer les jeux pour le moment.")
+		erreur(w, r, http.StatusBadGateway, "Impossible de récupérer les jeux pour le moment.")
 		return
 	}
 
@@ -77,7 +77,7 @@ func accueil(w http.ResponseWriter, r *http.Request) {
 
 	genres := genresDe(jeux)
 	render(w, http.StatusOK, "index.html", pageIndex{
-		Base:        Base{Titre: "Accueil", Nav: "accueil"},
+		Base:        Base{Titre: "Accueil", Nav: "accueil", Theme: themeDe(r)},
 		TotalGames:  len(jeux),
 		TotalGenres: len(genres),
 		TopGenre:    topGenre,
@@ -94,14 +94,14 @@ func catalogue(w http.ResponseWriter, r *http.Request) {
 	// 1. On lit et on vérifie ce que le visiteur a demandé.
 	c, ok := lireCriteres(q)
 	if !ok {
-		erreur(w, http.StatusBadRequest, "Un des paramètres de recherche est invalide.")
+		erreur(w, r, http.StatusBadRequest, "Un des paramètres de recherche est invalide.")
 		return
 	}
 
 	// 2. On récupère les jeux, avec leur nombre de joueurs (depuis le cache si possible).
 	jeux, avecJoueurs, err := CollectionAvecJoueurs()
 	if err != nil {
-		erreur(w, http.StatusBadGateway, "Impossible de récupérer les jeux pour le moment.")
+		erreur(w, r, http.StatusBadGateway, "Impossible de récupérer les jeux pour le moment.")
 		return
 	}
 
@@ -128,7 +128,7 @@ func catalogue(w http.ResponseWriter, r *http.Request) {
 
 	// 4. On remplit la "fiche de données" que catalogue.html attend (voir vues.go).
 	render(w, http.StatusOK, "catalogue.html", pageCatalogue{
-		Base:           Base{Titre: "Catalogue", Nav: "catalogue", Query: c.Q},
+		Base:           Base{Titre: "Catalogue", Nav: "catalogue", Query: c.Q, Theme: themeDe(r)},
 		Games:          res.Games,
 		Total:          res.Total,
 		Page:           res.Page,
@@ -151,17 +151,17 @@ func catalogue(w http.ResponseWriter, r *http.Request) {
 func fiche(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.Atoi(r.URL.Query().Get("id"))
 	if err != nil {
-		erreur(w, http.StatusBadRequest, "L'identifiant du jeu est invalide.")
+		erreur(w, r, http.StatusBadRequest, "L'identifiant du jeu est invalide.")
 		return
 	}
 
 	jeu, trouve, err := JeuParID(id)
 	if err != nil {
-		erreur(w, http.StatusBadGateway, "Impossible de récupérer les jeux pour le moment.")
+		erreur(w, r, http.StatusBadGateway, "Impossible de récupérer les jeux pour le moment.")
 		return
 	}
 	if !trouve {
-		erreur(w, http.StatusNotFound, "Ce jeu n'existe pas dans le catalogue.")
+		erreur(w, r, http.StatusNotFound, "Ce jeu n'existe pas dans le catalogue.")
 		return
 	}
 
@@ -174,7 +174,7 @@ func fiche(w http.ResponseWriter, r *http.Request) {
 	}
 
 	page := pageFiche{
-		Base:   Base{Titre: jeu.Title, Nav: "catalogue"},
+		Base:   Base{Titre: jeu.Title, Nav: "catalogue", Theme: themeDe(r)},
 		Game:   jeu,
 		Detail: detail,
 	}
@@ -196,7 +196,7 @@ func fiche(w http.ResponseWriter, r *http.Request) {
 
 // aPropos : page statique, pas besoin de données.
 func aPropos(w http.ResponseWriter, r *http.Request) {
-	render(w, http.StatusOK, "apropos.html", Base{Titre: "À propos", Nav: "apropos"})
+	render(w, http.StatusOK, "apropos.html", Base{Titre: "À propos", Nav: "apropos", Theme: themeDe(r)})
 }
 
 // suggestions : appelée par static/suggest.js quand on tape dans la barre de recherche.
@@ -261,9 +261,14 @@ func main() {
 	go lancerRafraichissementJoueurs()
 
 	// Les fichiers du dossier static/ (style.css, suggest.js) sont servis tels quels.
-	http.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
+	statique := http.StripPrefix("/static/", http.FileServer(http.Dir("static")))
+	http.HandleFunc("/static/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache") // le navigateur revérifie à chaque fois : pas de vieux CSS
+		statique.ServeHTTP(w, r)
+	})
 
 	http.HandleFunc("/suggestions", suggestions)
+	http.HandleFunc("/theme", handleTheme) // bouton « Mode clair / Mode sombre » (cookie, voir vues.go)
 	http.HandleFunc("/catalogue", catalogue)
 	http.HandleFunc("/jeu", fiche)
 	http.HandleFunc("/a-propos", aPropos)
