@@ -135,7 +135,6 @@ func handleTheme(w http.ResponseWriter, r *http.Request) {
 		erreur(w, r, http.StatusBadRequest, "Thème invalide.")
 		return
 	}
-	log.Println("thème choisi :", mode)
 	http.SetCookie(w, &http.Cookie{
 		Name: "theme", Value: mode, Path: "/",
 		MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode,

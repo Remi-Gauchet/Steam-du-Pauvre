@@ -191,6 +191,15 @@ func fiche(w http.ResponseWriter, r *http.Request) {
 		page.CensusAbsent = donnees.Absent // jeu inconnu de Census : le gabarit affiche une petite note
 	}
 
+	// Bouton du bas : Steam si le jeu est référencé par The Game Census, sinon FreeToGame.
+	if steamID, ok := SteamIDPourJeu(jeu.Title); ok {
+		page.LienBouton = fmt.Sprintf("https://store.steampowered.com/app/%d", steamID)
+		page.LibelleLien = "Voir sur Steam"
+	} else {
+		page.LienBouton = jeu.FreeToGameProfileURL
+		page.LibelleLien = "Voir sur FreeToGame"
+	}
+
 	render(w, http.StatusOK, "fiche.html", page)
 }
 
