@@ -148,9 +148,24 @@ func rafraichirJoueurs() {
 		return
 	}
 
+	// Fortnite n'est pas sur Steam : son nombre de joueurs vient d'Epic Games (fortnite.go).
+	for _, j := range jeux {
+		if estFortnite(j.Title) {
+			if d, ok := FortnitePourJeu(); ok && d.Census != nil {
+				joueursMu.Lock()
+				joueursParID[j.ID] = d.Census.Current
+				joueursMu.Unlock()
+			}
+			break
+		}
+	}
+
 	// La liste des jeux Steam, du plus connu au moins connu.
 	liste := []aCharger{}
 	for _, j := range jeux {
+		if estFortnite(j.Title) {
+			continue // pas de Steam pour Fortnite : déjà traité juste au-dessus
+		}
 		if e, ok := index[normaliser(j.Title)]; ok {
 			liste = append(liste, aCharger{idJeu: j.ID, steamID: e.AppID, avis: e.Avis})
 		}
