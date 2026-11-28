@@ -1,7 +1,6 @@
 # STEAM du pauvre
 
-Site web qui fait découvrir des **jeux vidéo gratuits** et montre s'ils sont **encore joués**, à partir de trois API publiques.  
-Projet en équipe du module *Développement Web & Consommation d'API*.
+Site web qui fait découvrir des **jeux vidéo gratuits** et montre s'ils sont encore joués, à partir de trois API publiques.  
 
 
 ## Prérequis et lancement
@@ -42,13 +41,13 @@ Documentation : <https://www.freetogame.com/api-doc>
 
 | Route | Rôle |
 |---|---|
-| `https://www.freetogame.com/api/games` | Collection : 416 jeux (comptage du 17/11/2026). |
-| `https://www.freetogame.com/api/game?id={id}` | Détail : description, configuration minimale, captures d'écran. |
+| `https://www.freetogame.com/api/games` | Catalogue de jeux gratuits |
+| `https://www.freetogame.com/api/game?id={id}` | Description, configuration minimale, image |
 
 ### The Game Census
 Nous fournit des informations détaillées pour les jeux référencés sur Steam.  
 Documentation : <https://thegamecensus.com/data>  
-limite : 20 requêtes en 10 secondes
+limite : 20 requêtes toutes les 10 secondes
 
 | Route | Rôle |
 |---|---|
@@ -62,7 +61,7 @@ Documentation : <https://dev.epicgames.com/documentation/fortnite/using-fortnite
 
 | Route | Rôle |
 |---|---|
-| `https://api.fortnite.com/ecosystem/v1/metrics/minute/in-client-peak-ccu` | Joueurs connectés au client Fortnite, **toutes plateformes confondues**, par tranche de 10 minutes. |
+| `https://api.fortnite.com/ecosystem/v1/metrics/minute/in-client-peak-ccu` | Joueurs connectés au client Fortnite, **toutes plateformes confondues** |
 | `https://api.fortnite.com/ecosystem/v1/metrics/day/in-client-peak-ccu` | Pic de joueurs par jour, sur 7 jours au maximum. |
 
 
@@ -75,5 +74,5 @@ Documentation : <https://dev.epicgames.com/documentation/fortnite/using-fortnite
 
 ### Équipe
 
-- **Rémi** — Backend Go, intégration des API et fonctionnalités du catalogue.
-- **Valentin** — Interface HTML/CSS, pages du site et thème clair/sombre.
+- **Rémi** : Backend Go. Intégration des API et fonctionnalités du catalogue.
+- **Valentin** : FrontEnd. Interface HTML/CSS, pages du site et thème clair/sombre.
