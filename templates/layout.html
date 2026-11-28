@@ -8,7 +8,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css?v=2">
-  <script src="/static/suggest.js" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -30,9 +29,8 @@
     </ul>
   </nav>
   <form class="recherche-rapide" id="fq" action="/catalogue" method="get" role="search" autocomplete="off">
-    <input id="hq" type="search" name="q" value="{{.Query}}" placeholder="Chercher un jeu…" aria-label="Rechercher un jeu" aria-autocomplete="list" aria-controls="sug" aria-expanded="false" maxlength="50">
+    <input id="hq" type="search" name="q" value="{{.Query}}" placeholder="Chercher un jeu…" aria-label="Rechercher un jeu" maxlength="50">
     <button type="submit">GO</button>
-    <ul class="sug" id="sug" role="listbox" hidden></ul>
   </form>
   <div class="theme-switch">
     <a class="theme-toggle vers-clair" href="/theme?mode=light">Mode clair</a>
