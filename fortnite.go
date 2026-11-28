@@ -33,6 +33,9 @@ const (
 	lienEpicFortnite = "https://store.epicgames.com/fr/p/fortnite"
 
 	joursFortnite = 7 // l'API ne remonte pas plus loin
+	// FreeToGame ne connaît que PC et navigateur : on affiche les plateformes réelles de Fortnite.
+	// Je ne peux pas vérifier la liste actuelle (le mobile varie selon les régions) : à contrôler sur la page Epic Games.
+	plateformesFortnite = "PC, PlayStation, Xbox, Nintendo Switch, mobile"
 )
 
 // estFortnite dit si le jeu FreeToGame est Fortnite (on compare le titre "normalisé", voir census.go).
@@ -144,6 +147,7 @@ func FortnitePourJeu() (DonneesCensus, bool) {
 	d.Census = &Census{
 		Current: int(math.Round(dernier.Joueurs)),
 		Date:    dernier.Date.Local().Format("02/01 15:04"),
+		Note:    "Toutes plateformes confondues",
 	}
 
 	// 2. Le pic de la veille et le graphique : un 2e appel. S'il échoue,

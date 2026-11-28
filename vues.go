@@ -65,6 +65,7 @@ type Census struct {
 	Peak       int    // pic sur 30 jours : ccu.peak_30d
 	Date       string // jour du dernier relevé, ex : "20/11" : ccu.latest_at
 	LibellePic string // ex : "Pic de la veille (27/11)" ("" = "Pic sur 30 jours", la valeur de The Game Census)
+	Note       string // précision affichée sous le compteur, ex : "Toutes plateformes confondues" ("" = rien)
 }
 
 type pageErreur struct {

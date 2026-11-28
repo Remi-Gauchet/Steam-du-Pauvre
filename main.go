@@ -182,6 +182,7 @@ func fiche(w http.ResponseWriter, r *http.Request) {
 	// 2e API : The Game Census. Si le jeu n'y est pas (ou si l'API ne répond pas), ok vaut false :
 	// Census et ChartSVG restent vides et le gabarit masque simplement ces blocs, sans erreur.
 	if estFortnite(jeu.Title) {
+		page.Game.Platform = plateformesFortnite // remplace "PC (Windows)" de FreeToGame
 		// Fortnite n'est pas sur Steam : ses joueurs viennent de la Fortnite Data API (fortnite.go).
 		if donnees, ok := FortnitePourJeu(); ok {
 			page.Census = donnees.Census

@@ -16,6 +16,7 @@
       <div class="label">Joueurs en ligne</div>
       <div class="compteur">{{.Current}}</div>
       <span class="live">au dernier relevé{{if .Date}} ({{.Date}}){{end}}</span>
+      {{if .Note}}<p>{{.Note}}</p>{{end}}
       {{if .Peak}}<p>{{if .LibellePic}}{{.LibellePic}}{{else}}Pic sur 30 jours{{end}} : {{.Peak}}</p>{{end}}
     {{end}}
     <p><a class="btn" href="{{$.LienBouton}}" target="_blank" rel="noopener">{{$.LibelleLien}}</a></p>
