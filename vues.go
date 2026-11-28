@@ -19,7 +19,8 @@ type Base struct {
 	Query string // texte de la recherche (vide si aucune)
 	Theme string // "light", "dark" ou "" (= on suit l'appareil) : lu dans le cookie, voir themeDe
 
-	AvecCensus bool // true quand la 2e API (The Game Census) est utilisée : ajoute sa source au pied de page
+	AvecCensus  bool // true quand la 2e API (The Game Census) est utilisée : ajoute sa source au pied de page
+	AvecFortnite bool // true pour la fiche de Fortnite (Fortnite Data API d'Epic Games) : ajoute sa source au pied de page
 }
 
 type pageIndex struct {
@@ -55,6 +56,7 @@ type pageFiche struct {
 	CensusAbsent bool          // true si le jeu n'est pas référencé par The Game Census (affiche une petite note)
 	LienBouton   string        // adresse du bouton du bas (Steam ou FreeToGame)
 	LibelleLien  string        // texte du bouton
+	TitreCourbe  string        // titre du graphique ("" = titre habituel de The Game Census)
 }
 
 // Extreme : un jour remarquable de la courbe, déjà mis en forme pour l'affichage.
@@ -68,6 +70,7 @@ type Census struct {
 	Current int    // joueurs en ce moment : ccu.latest
 	Peak    int    // pic sur 30 jours : ccu.peak_30d
 	Date    string // jour du dernier relevé, ex : "20/11" : ccu.latest_at
+	Periode string // période du pic, ex : "7 jours" ("" = "30 jours", la valeur de The Game Census)
 }
 
 type pageErreur struct {
@@ -135,6 +138,7 @@ func handleTheme(w http.ResponseWriter, r *http.Request) {
 		erreur(w, r, http.StatusBadRequest, "Thème invalide.")
 		return
 	}
+	log.Println("thème choisi :", mode)
 	http.SetCookie(w, &http.Cookie{
 		Name: "theme", Value: mode, Path: "/",
 		MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode,

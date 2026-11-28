@@ -11,7 +11,7 @@
       <dt>Éditeur</dt><dd>{{.Publisher}}</dd>
       <dt>Développeur</dt><dd>{{.Developer}}</dd>
       <dt>Sortie</dt><dd>{{.ReleaseDate}}</dd>
-      {{with $.Census}}<dt>Pic sur 30 jours</dt><dd>{{.Peak}}</dd>{{end}}
+      {{with $.Census}}<dt>Pic sur {{if .Periode}}{{.Periode}}{{else}}30 jours{{end}}</dt><dd>{{.Peak}}</dd>{{end}}
     </dl>
     {{with $.Census}}
       <div class="label">Joueurs en ligne</div>
@@ -27,7 +27,7 @@
 {{/* Courbe des joueurs jour par jour : seulement si le serveur envoie .ChartSVG (2e API) */}}
 {{if .ChartSVG}}
 <section class="bloc pix graph" aria-labelledby="g-titre">
-  <h2 id="g-titre">Joueurs quotidiens (moyenne)</h2>
+  <h2 id="g-titre">{{if .TitreCourbe}}{{.TitreCourbe}}{{else}}Joueurs quotidiens (moyenne){{end}}</h2>
   {{.ChartSVG}}
   {{with .Plus}}<p class="extreme extreme-max">Jour le plus joué {{.Date}} avec {{.Joueurs}} joueurs</p>{{end}}
   {{with .Moins}}<p class="extreme extreme-min">Jour le moins joué {{.Date}} avec {{.Joueurs}} joueurs</p>{{end}}

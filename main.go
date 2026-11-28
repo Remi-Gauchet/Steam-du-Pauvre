@@ -181,7 +181,17 @@ func fiche(w http.ResponseWriter, r *http.Request) {
 
 	// 2e API : The Game Census. Si le jeu n'y est pas (ou si l'API ne répond pas), ok vaut false :
 	// Census et ChartSVG restent vides et le gabarit masque simplement ces blocs, sans erreur.
-	if donnees, ok := CensusPourJeu(jeu.Title); ok {
+	if estFortnite(jeu.Title) {
+		// Fortnite n'est pas sur Steam : ses joueurs viennent de la Fortnite Data API (fortnite.go).
+		if donnees, ok := FortnitePourJeu(); ok {
+			page.Census = donnees.Census
+			page.ChartSVG = donnees.ChartSVG
+			page.Plus = donnees.Plus
+			page.Moins = donnees.Moins
+			page.TitreCourbe = "Pic de joueurs par jour"
+			page.AvecFortnite = true // ajoute la source Epic Games dans le pied de page
+		}
+	} else if donnees, ok := CensusPourJeu(jeu.Title); ok {
 		page.Census = donnees.Census
 		page.ChartSVG = donnees.ChartSVG
 		page.Plus = donnees.Plus
@@ -192,7 +202,10 @@ func fiche(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Bouton du bas : Steam si le jeu est référencé par The Game Census, sinon FreeToGame.
-	if steamID, ok := SteamIDPourJeu(jeu.Title); ok {
+	if estFortnite(jeu.Title) {
+		page.LienBouton = lienEpicFortnite
+		page.LibelleLien = "Voir sur Epic Games"
+	} else if steamID, ok := SteamIDPourJeu(jeu.Title); ok {
 		page.LienBouton = fmt.Sprintf("https://store.steampowered.com/app/%d", steamID)
 		page.LibelleLien = "Voir sur Steam"
 	} else {
