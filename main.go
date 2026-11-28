@@ -6,13 +6,10 @@ package main
 // Il ne fait AUCUN calcul compliqué lui-même : tout est dans catalogue.go, donnes.go et freetogame.go.
 
 import (
-	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
-	"sort"
 	"strconv"
-	"strings"
 )
 
 // ---------- Petits outils ----------
@@ -20,15 +17,6 @@ import (
 // genresDe liste chaque genre une seule fois (pour les boutons de l'accueil et le menu déroulant).
 func genresDe(jeux []Jeu) []string {
 	return distincts(jeux, func(j Jeu) string { return j.Genre })
-}
-
-// rang sert à classer les suggestions : 0 = le titre COMMENCE par q, 1 = le titre CONTIENT q.
-func rang(titre, q string) int {
-	t := strings.ToLower(titre)
-	if strings.HasPrefix(t, q) {
-		return 0
-	}
-	return 1
 }
 
 // ---------- Les pages ----------
@@ -222,55 +210,6 @@ func aPropos(w http.ResponseWriter, r *http.Request) {
 	render(w, http.StatusOK, "apropos.html", Base{Titre: "À propos", Nav: "apropos", Theme: themeDe(r)})
 }
 
-// suggestions : appelée par static/suggest.js quand on tape dans la barre de recherche.
-// Elle ne renvoie pas du HTML mais du JSON (une liste de 6 jeux au maximum).
-func suggestions(w http.ResponseWriter, r *http.Request) {
-	q := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("q")))
-	if q == "" || len(q) > 50 {
-		http.Error(w, "paramètre invalide", http.StatusBadRequest)
-		return
-	}
-
-	jeux, err := Collection()
-	if err != nil {
-		http.Error(w, "API indisponible", http.StatusBadGateway)
-		return
-	}
-
-	// Les noms avec une étiquette `json:"..."` sont ceux que suggest.js lit (g.id, g.title...).
-	type suggestion struct {
-		ID      int    `json:"id"`
-		Title   string `json:"title"`
-		Genre   string `json:"genre"`
-		Players int    `json:"players"`
-	}
-
-	trouves := []Jeu{}
-	for _, j := range jeux {
-		if strings.Contains(strings.ToLower(j.Title), q) {
-			trouves = append(trouves, j)
-		}
-	}
-	sort.SliceStable(trouves, func(a, b int) bool {
-		ra, rb := rang(trouves[a].Title, q), rang(trouves[b].Title, q)
-		if ra != rb {
-			return ra < rb
-		}
-		return trouves[a].Title < trouves[b].Title
-	})
-
-	sortie := []suggestion{}
-	for _, j := range trouves {
-		if len(sortie) == 6 {
-			break
-		}
-		sortie = append(sortie, suggestion{j.ID, j.Title, j.Genre, j.Players})
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(sortie)
-}
-
 // ---------- Démarrage ----------
 
 func main() {
@@ -283,14 +222,13 @@ func main() {
 	chargerSauvegardeJoueurs()
 	go lancerRafraichissementJoueurs()
 
-	// Les fichiers du dossier static/ (style.css, suggest.js) sont servis tels quels.
+	// Les fichiers du dossier static/ (style.css) sont servis tels quels.
 	statique := http.StripPrefix("/static/", http.FileServer(http.Dir("static")))
 	http.HandleFunc("/static/", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-cache") // le navigateur revérifie à chaque fois : pas de vieux CSS
 		statique.ServeHTTP(w, r)
 	})
 
-	http.HandleFunc("/suggestions", suggestions)
 	http.HandleFunc("/theme", handleTheme) // bouton « Mode clair / Mode sombre » (cookie, voir vues.go)
 	http.HandleFunc("/catalogue", catalogue)
 	http.HandleFunc("/jeu", fiche)
