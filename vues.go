@@ -19,7 +19,7 @@ type Base struct {
 	Query string // texte de la recherche (vide si aucune)
 	Theme string // "light", "dark" ou "" (= on suit l'appareil) : lu dans le cookie, voir themeDe
 
-	AvecCensus  bool // true quand la 2e API (The Game Census) est utilisée : ajoute sa source au pied de page
+	AvecCensus   bool // true quand la 2e API (The Game Census) est utilisée : ajoute sa source au pied de page
 	AvecFortnite bool // true pour la fiche de Fortnite (Fortnite Data API d'Epic Games) : ajoute sa source au pied de page
 }
 
@@ -71,6 +71,7 @@ type Census struct {
 	Peak    int    // pic sur 30 jours : ccu.peak_30d
 	Date    string // jour du dernier relevé, ex : "20/11" : ccu.latest_at
 	Periode string // période du pic, ex : "7 jours" ("" = "30 jours", la valeur de The Game Census)
+	Detail  string // détail par île, ex : "Battle Royale 120 000 · Reload 35 000" ("" = rien)
 }
 
 type pageErreur struct {
