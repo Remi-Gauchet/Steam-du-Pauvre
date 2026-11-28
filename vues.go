@@ -59,19 +59,12 @@ type pageFiche struct {
 	TitreCourbe  string        // titre du graphique ("" = titre habituel de The Game Census)
 }
 
-// Extreme : un jour remarquable de la courbe, déjà mis en forme pour l'affichage.
-type Extreme struct {
-	Date    string // ex : "12/08"
-	Joueurs string // ex : "37 000"
-}
-
 // Census : le nombre de joueurs d'un jeu (2e API : The Game Census).
 type Census struct {
-	Current int    // joueurs en ce moment : ccu.latest
-	Peak    int    // pic sur 30 jours : ccu.peak_30d
-	Date    string // jour du dernier relevé, ex : "20/11" : ccu.latest_at
-	Periode string // période du pic, ex : "7 jours" ("" = "30 jours", la valeur de The Game Census)
-	Detail  string // détail par île, ex : "Battle Royale 120 000 · Reload 35 000" ("" = rien)
+	Current    int    // joueurs en ce moment : ccu.latest
+	Peak       int    // pic sur 30 jours : ccu.peak_30d
+	Date       string // jour du dernier relevé, ex : "20/11" : ccu.latest_at
+	LibellePic string // ex : "Pic de la veille (27/11)" ("" = "Pic sur 30 jours", la valeur de The Game Census)
 }
 
 type pageErreur struct {
