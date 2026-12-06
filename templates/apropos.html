@@ -24,14 +24,14 @@
   <p>FreeToGame ne propose que des jeux gratuits : c'est exactement le public que nous visons. Elle ne demande aucune clé, donne la liste complète de 416 jeux en une seule route et le détail d'un jeu en une autre.</p>
 
   <h3>2. Nos statistiques via The Game Census</h3>
-  <p>The Game Census nous donne des chiffres de fréquentation précis. Problème : elle n'utilise pas les mêmes identifiants que FreeToGame. Nous téléchargeons donc sa liste de jeux une fois par jour et nous retrouvons chaque jeu par son titre, mis sous une forme comparable (minuscules, sans ponctuation ni ™). Si un jeu est absent ou si l'API ne répond pas, la fiche s'affiche quand même, sans les blocs de joueurs.</p>
+  <p>The Game Census nous donne des chiffres de fréquentation précis. Problème : elle n'utilise pas les mêmes identifiants que FreeToGame. Nous téléchargeons donc sa liste de jeux une fois par jour et nous retrouvons chaque jeu par son titre.</p>
   <p>Fortnite n'est pas sur Steam, donc The Game Census ne le connaît pas, et Epic Games ne propose pas d'équivalent. Nous avons donc ajouté sa Fortnite Data API, uniquement pour ce jeu.</p>
 
-  <h3>3. Un cache en mémoire et une sauvegarde sur disque</h3>
-  <p>Chaque page recalculerait tout et rappellerait les API : ce serait lent, et The Game Census limite le nombre d'appels. Le catalogue, les détails des jeux et les fiches Census sont donc gardés en mémoire pendant 10 minutes. Les nombres de joueurs sont rafraîchis toutes les 15 minutes, en arrière-plan, un jeu à la fois avec une pause, et enregistrés dans un fichier : le site a des données dès son démarrage. Si une API tombe, nous préférons afficher des données un peu anciennes plutôt qu'une page cassée.</p>
+  <h3>3. Un cache en mémoire et une sauvegarde locale</h3>
+  <p>Le catalogue, les détails des jeux et les fiches Census sont gardés en mémoire pendant 10 minutes. Les nombres de joueurs sont rafraîchis toutes les 15 minutes, en arrière-plan, un jeu à la fois avec une pause, et enregistrés dans un fichier : le site a des données dès son démarrage.</p>
 
   <h3>Avec une semaine de plus</h3>
-  <p>Nous aurions ajouté des tests automatisés (<code>go test</code>) sur la recherche, les filtres et la pagination. Aujourd'hui, nous vérifions à la main : un test automatique nous préviendrait tout de suite si une modification casse une fonction qui marchait.</p>
+  <p>Si on avait eu une semaine de plus, on aurait aimé ajouter une API qui sert de traducteur automatique pour les descriptions.</p>
 </section>
 {{template "footer" .}}
 {{template "header" .}}
