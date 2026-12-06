@@ -26,7 +26,6 @@ type Base struct {
 type pageIndex struct {
 	Base
 	TotalGames, TotalGenres int
-	TotalPlayers            int // 0 tant que la 2e API n'est pas branchée : le compteur affiche alors le nombre de jeux
 	TopGenre                string
 	Nouveautes              []Jeu         // les jeux les plus récents (6 par exemple)
 	Populaires              []Jeu         // les jeux les plus joués (vide tant que les joueurs ne sont pas chargés)
@@ -48,8 +47,8 @@ type pageCatalogue struct {
 type pageFiche struct {
 	Base
 	Game         Jeu
-	Detail       *JeuDetail    // nil tant que la route /api/game?id= n'est pas appelée : le bloc est alors masqué
-	Census       *Census       // nil tant que la 2e API n'est pas branchée (ou si le jeu n'est pas sur Steam)
+	Detail       *JeuDetail    // nil si la route /api/game?id= a échoué : la fiche garde la description courte
+	Census       *Census       // nil si le jeu n'est pas sur Steam ou si The Game Census ne répond pas
 	ChartSVG     template.HTML // courbe des joueurs jour par jour, vide si pas de données
 	Plus         *Extreme      // jour le plus joué (nil si pas de courbe)
 	Moins        *Extreme      // jour le moins joué (nil si pas de courbe)
@@ -75,19 +74,9 @@ type pageErreur struct {
 }
 
 // JeuDetail : la réponse de https://www.freetogame.com/api/game?id=...
+// Seule la description longue est affichée sur la fiche : on ne décode que ce champ.
 type JeuDetail struct {
 	Description string `json:"description"`
-	GameURL     string `json:"game_url"`
-	MinReq      struct {
-		OS        string `json:"os"`
-		Processor string `json:"processor"`
-		Memory    string `json:"memory"`
-		Graphics  string `json:"graphics"`
-		Storage   string `json:"storage"`
-	} `json:"minimum_system_requirements"`
-	Screenshots []struct {
-		Image string `json:"image"`
-	} `json:"screenshots"`
 }
 
 // render lit les gabarits à chaque appel (pratique : on modifie le HTML, on rafraîchit la page).
@@ -145,6 +134,3 @@ func handleTheme(w http.ResponseWriter, r *http.Request) {
 	}
 	http.Redirect(w, r, retour, http.StatusSeeOther)
 }
-
-// Exemple d'utilisation dans un handler :
-//   render(w, http.StatusOK, "index.html", pageIndex{Base: Base{Titre: "Accueil", Nav: "accueil", Theme: themeDe(r)}, ...})

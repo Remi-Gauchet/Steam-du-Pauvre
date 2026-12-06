@@ -1,15 +1,72 @@
 {{template "header" .}}
 <h1>À propos</h1>
+
 <section class="bloc pix">
   <h2>L'équipe (qui sommes-nous)</h2>
   <ul class="equipe">
     <li>Marotte Valentin : <a href="https://github.com/valentin371">GitHub</a></li>
-    <li>Gauchet Remi : <a href="https://github.com/Remi-...">GitHub</a></li>
+    <li>Gauchet Rémi : <a href="https://github.com/Remi-Gauchet">GitHub</a></li>
   </ul>
 </section>
-<section class="bloc pix"><h2>Notre objectif</h2>
-<p>Steam Du Pauvre est notre tout premier site internet interactif, développé dans le cadre de notre cours "Dev Web et Conso API".</p>
-<p>Nous avons créé ce site pour proposer aux joueurs sans revenus une plateforme listant les références gratuites..</p>
-<p>Les données qui vous sont présentées sur ce site sont issues de l'écosystème Steam via The Game Census, et du site FreeToGames.com</p>
+
+<section class="bloc pix">
+  <h2>Notre objectif</h2>
+  <p>Steam Du Pauvre est notre tout premier site internet interactif, développé dans le cadre de notre cours « Dev Web et Conso API ».</p>
+  <p>Nous avons créé ce site pour proposer aux joueurs sans revenus une plateforme listant des références gratuites.</p>
+  <p>Le répertoire de jeux qui vous est proposé est fourni par FreeToGame, les données sont fournies par The Game Census (jeux Steam) et de la Fortnite Data API d'Epic Games.</p>
+</section>
+
+<section class="bloc pix">
+  <h2>Journal de bord</h2>
+  <p>Trois décisions techniques que nous avons prises, et pourquoi.</p>
+
+  <h3>1. Le répertoire de FreeToGame</h3>
+  <p>FreeToGame ne propose que des jeux gratuits : c'est exactement le public que nous visons. Elle ne demande aucune clé, donne la liste complète de 416 jeux en une seule route et le détail d'un jeu en une autre.</p>
+
+  <h3>2. Nos statistiques via The Game Census</h3>
+  <p>The Game Census nous donne des chiffres de fréquentation précis. Problème : elle n'utilise pas les mêmes identifiants que FreeToGame. Nous téléchargeons donc sa liste de jeux une fois par jour et nous retrouvons chaque jeu par son titre.</p>
+  <p>Fortnite n'est pas sur Steam, donc The Game Census ne le connaît pas, et Epic Games ne propose pas d'équivalent. Nous avons donc ajouté sa Fortnite Data API, uniquement pour ce jeu.</p>
+
+  <h3>3. Un cache en mémoire et une sauvegarde locale</h3>
+  <p>Le catalogue, les détails des jeux et les fiches Census sont gardés en mémoire pendant 10 minutes. Les nombres de joueurs sont rafraîchis toutes les 15 minutes, en arrière-plan, un jeu à la fois avec une pause, et enregistrés dans un fichier : le site a des données dès son démarrage.</p>
+
+  <h3>Avec une semaine de plus</h3>
+  <p>Si on avait eu une semaine de plus, on aurait aimé ajouter une API qui sert de traducteur automatique pour les descriptions.</p>
+</section>
+{{template "footer" .}}
+{{template "header" .}}
+<h1>À propos</h1>
+
+<section class="bloc pix">
+  <h2>L'équipe (qui sommes-nous)</h2>
+  <ul class="equipe">
+    <li>Marotte Valentin : <a href="https://github.com/valentin371">GitHub</a></li>
+    <li>Gauchet Rémi : <a href="https://github.com/Remi-Gauchet">GitHub</a></li>
+  </ul>
+</section>
+
+<section class="bloc pix">
+  <h2>Notre objectif</h2>
+  <p>Steam Du Pauvre est notre tout premier site internet interactif, développé dans le cadre de notre cours « Dev Web et Conso API ».</p>
+  <p>Nous avons créé ce site pour proposer aux joueurs sans revenus une plateforme listant des références gratuites.</p>
+  <p>Les données présentées sur ce site viennent de FreeToGame (le catalogue), de The Game Census (les joueurs des jeux Steam) et de la Fortnite Data API d'Epic Games (les joueurs de Fortnite).</p>
+</section>
+
+<section class="bloc pix">
+  <h2>Journal de bord</h2>
+  <p>Trois décisions techniques que nous avons prises, et pourquoi.</p>
+
+  <h3>1. FreeToGame comme base du site</h3>
+  <p>FreeToGame ne propose que des jeux gratuits : c'est exactement le public que nous visons. Elle ne demande aucune clé, donne la liste complète de 416 jeux en une seule route et le détail d'un jeu en une autre. Recherche, filtres, tri et pagination sont ensuite programmés par nous, en Go, sur ces données.</p>
+
+  <h3>2. The Game Census pour les joueurs, relié à FreeToGame par le titre</h3>
+  <p>The Game Census nous donne des chiffres de fréquentation précis (joueurs en ligne, pic sur 30 jours, historique jour par jour). Problème : elle n'utilise pas les mêmes identifiants que FreeToGame. Nous téléchargeons donc sa liste de jeux une fois par jour et nous retrouvons chaque jeu par son titre, mis sous une forme comparable (minuscules, sans ponctuation ni ™). Si un jeu est absent ou si l'API ne répond pas, la fiche s'affiche quand même, sans les blocs de joueurs.</p>
+  <p>Fortnite n'est pas sur Steam, donc The Game Census ne le connaît pas, et Epic Games ne propose pas d'équivalent. Nous avons donc ajouté sa Fortnite Data API, uniquement pour ce jeu.</p>
+
+  <h3>3. Un cache en mémoire et une sauvegarde sur disque</h3>
+  <p>Chaque page recalculerait tout et rappellerait les API : ce serait lent, et The Game Census limite le nombre d'appels. Le catalogue, les détails des jeux et les fiches Census sont donc gardés en mémoire pendant 10 minutes. Les nombres de joueurs sont rafraîchis toutes les 15 minutes, en arrière-plan, un jeu à la fois avec une pause, et enregistrés dans un fichier : le site a des données dès son démarrage. Si une API tombe, nous préférons afficher des données un peu anciennes plutôt qu'une page cassée.</p>
+
+  <h3>Avec une semaine de plus</h3>
+  <p>Nous aurions ajouté des tests automatisés (<code>go test</code>) sur la recherche, les filtres et la pagination. Aujourd'hui, nous vérifions à la main : un test automatique nous préviendrait tout de suite si une modification casse une fonction qui marchait.</p>
 </section>
 {{template "footer" .}}

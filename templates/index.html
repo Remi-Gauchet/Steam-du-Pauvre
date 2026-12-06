@@ -6,15 +6,9 @@
     <p><a class="btn" href="/catalogue">Voir le catalogue</a></p>
   </div>
   <div class="borne pix" role="group" aria-label="Chiffre clé">
-    {{if .TotalPlayers}}
-      <div class="label">Joueurs en ligne sur le top 5</div>
-      <div class="compteur">{{.TotalPlayers}}</div>
-      <span class="live">mis à jour à chaque visite</span>
-    {{else}}
-      <div class="label">Jeux gratuits référencés</div>
-      <div class="compteur">{{.TotalGames}}</div>
-      <span class="live">catalogue FreeToGame</span>
-    {{end}}
+    <div class="label">Jeux gratuits référencés</div>
+    <div class="compteur">{{.TotalGames}}</div>
+    <span class="live">catalogue FreeToGame</span>
   </div>
 </section>
 

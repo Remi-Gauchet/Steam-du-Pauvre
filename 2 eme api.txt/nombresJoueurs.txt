@@ -1,5 +1,0 @@
-Code à ajouter pour voir le nombres de joueurs co:
-
- Players int `json:"-"`
-
- 
