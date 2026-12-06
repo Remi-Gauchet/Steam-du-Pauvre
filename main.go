@@ -108,12 +108,6 @@ func catalogue(w http.ResponseWriter, r *http.Request) {
 	trier(liste, c.Sort)
 	res := paginer(liste, c, q)
 
-	// Le menu "Trier par" du gabarit attend "nom" quand rien n'est choisi.
-	tri := c.Sort
-	if tri == "" {
-		tri = "nom"
-	}
-
 	// 4. On remplit la "fiche de données" que catalogue.html attend (voir vues.go).
 	render(w, http.StatusOK, "catalogue.html", pageCatalogue{
 		Base:           Base{Titre: "Catalogue", Nav: "catalogue", Query: c.Q, Theme: themeDe(r)},
@@ -126,7 +120,7 @@ func catalogue(w http.ResponseWriter, r *http.Request) {
 		Genre:          c.Genre,
 		Platform:       c.Platform,
 		Year:           q.Get("year"), // en texte : le champ du formulaire peut rester vide
-		Sort:           tri,
+		Sort:           c.Sort,
 		HasPlayers:     avecJoueurs,
 		Genres:         genresDe(jeux),
 		Platforms:      plateformes(jeux),

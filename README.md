@@ -14,7 +14,7 @@ Site web qui fait découvrir des **jeux vidéo gratuits** et montre s'ils sont e
 **Lancement depuis un clone propre**
 
 ```bash
-git clone https://github.com/Remi-Gauchet/TD-Dev-Web-API.git
+git clone https://github.com/Remi-Gauchet/Steam-du-Pauvre.git
 cd TD-Dev-Web-API
 go run .
 ```
