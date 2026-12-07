@@ -31,8 +31,9 @@ const (
 	essaisMax      = 3                      // nombre d'essais pour un même jeu
 	sauvegardeTous = 20                     // on sauvegarde dans le fichier tous les 20 jeux chargés
 
-	dossierDonnees = "donnees"
-	fichierJoueurs = "donnees/joueurs.json"
+	dossierDonnees  = "donnees"
+	fichierJoueurs  = "donnees/joueurs.json"
+	fichierAmorcage = "exemple/joueurs.json" // copie versionnée, lue si donnees/ n'existe pas encore
 )
 
 var (
@@ -50,9 +51,14 @@ type sauvegardeJoueurs struct {
 
 // chargerSauvegardeJoueurs relit le fichier au démarrage (s'il existe).
 func chargerSauvegardeJoueurs() {
-	data, err := os.ReadFile(fichierJoueurs)
-	if err != nil {
-		return // pas de fichier : normal au tout premier lancement
+	chemin := fichierJoueurs
+	data, err := os.ReadFile(chemin)
+	if err != nil { // pas de fichier (clone propre) : on lit la copie d'amorçage
+		chemin = fichierAmorcage
+		data, err = os.ReadFile(chemin)
+		if err != nil {
+			return // aucun des deux : le site se remplira au premier rafraîchissement
+		}
 	}
 	var s sauvegardeJoueurs
 	if err := json.Unmarshal(data, &s); err != nil {
@@ -66,7 +72,7 @@ func chargerSauvegardeJoueurs() {
 	joueursParID = s.Joueurs
 	joueursDate = s.Date
 	joueursMu.Unlock()
-	log.Println("Joueurs :", len(s.Joueurs), "jeux relus depuis", fichierJoueurs)
+	log.Println("Joueurs :", len(s.Joueurs), "jeux relus depuis", chemin)
 }
 
 // sauvegarderJoueurs écrit les données dans le fichier.
