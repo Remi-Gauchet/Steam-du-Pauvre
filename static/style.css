@@ -191,3 +191,10 @@ input:focus,select:focus{border-color:var(--lien)}
   .theme-switch{top:.6rem;right:.6rem}
   .accueil-lien{top:.6rem;left:.6rem}
 }
+
+/* ---------- FAQ (page À propos) : questions dépliables, sans JavaScript ---------- */
+.faq details{margin-bottom:1rem;border-left:4px solid var(--rose);padding-left:1rem}
+.faq summary{cursor:pointer;color:var(--cyan);font-family:var(--titre);font-size:.75rem;line-height:1.8;padding:.4rem 0;transition:color .2s}
+.faq summary:hover{color:var(--rose)}
+.faq details[open]>summary{color:var(--jaune)}
+.faq details p{margin:.5rem 0 .75rem;padding:.5rem 0 .5rem .5rem}
