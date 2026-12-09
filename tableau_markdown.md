@@ -10,7 +10,7 @@
 | Graphique | Courbe : nombre de joueurs par jour d’un jeu sur la fiche  (jeux Steam : moyenne quotidienne, données disponibles depuis le 06/08/2026 ; Fortnite : pic quotidien sur les 7 derniers jours) |
 | Clé nécessaire ? Quota ? | Aucune clé pour les trois API <br> FreeToGame : environ 10 requêtes par seconde maximum, source citée avec un lien actif <br> The Game Census : 20 requêtes en 10 secondes maximum, licence CC BY 4.0, source citée « The Game Census (thegamecensus.com) » <br> Fortnite Data API : API publique sans authentification, avec une limitation de débit de base (détails dans le Swagger d’Epic) ; source citée « Fortnite Data API (Epic Games) » dans le pied de page |
   
-
+  
 FreeToGame Liste de jeux : https://www.freetogame.com/api/games  
 Game Census Liste de jeux : https://thegamecensus.com/data/games-index.csv (renvoie un fichier .csv)  
 Exemple Counter-Strike :  
