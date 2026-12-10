@@ -198,3 +198,58 @@ input:focus,select:focus{border-color:var(--lien)}
 .faq summary:hover{color:var(--rose)}
 .faq details[open]>summary{color:var(--jaune)}
 .faq details p{margin:.5rem 0 .75rem;padding:.5rem 0 .5rem .5rem}
+
+/* ---------- Page FAQ : le globe de post-it (CSS pur, sans JavaScript) ----------
+   .globe-scene  : la scène, avec la perspective
+   .globe-incline: penche un peu le globe pour qu'on voie la hauteur des post-it
+   .globe        : tourne sur lui-même (animation) ; ses enfants sont posés en 3D (preserve-3d)
+   .pt           : un point d'ancrage par post-it, placé avec deux angles calculés par Go (--lon, --lat) */
+.faq-intro{max-width:46rem;margin:0 0 1rem}
+.globe-scene{--rayon:250px;position:relative;height:560px;perspective:1100px;overflow:hidden}
+.globe-disque{position:absolute;left:50%;top:50%;width:calc(var(--rayon)*2);height:calc(var(--rayon)*2);
+  transform:translate(-50%,-50%);border-radius:50%;border:4px solid var(--discret);
+  background:radial-gradient(circle at 35% 30%,var(--nuit-3),var(--nuit-2) 55%,var(--ombre))}
+.globe-incline{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;transform:rotateX(-12deg)}
+.globe{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d;animation:globe-tourne 50s linear infinite}
+@keyframes globe-tourne{to{transform:rotateY(360deg)}}
+.globe:hover,.globe-scene:has(:popover-open) .globe{animation-play-state:paused}
+
+/* quadrillage : trois méridiens et l'équateur */
+.anneau{position:absolute;left:calc(var(--rayon)*-1);top:calc(var(--rayon)*-1);width:calc(var(--rayon)*2);height:calc(var(--rayon)*2);
+  border:2px dashed var(--discret);border-radius:50%;opacity:.55;pointer-events:none}
+.anneau.a1{transform:rotateY(0deg)}
+.anneau.a2{transform:rotateY(60deg)}
+.anneau.a3{transform:rotateY(120deg)}
+.anneau.equateur{transform:rotateX(90deg)}
+
+.pt{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d;
+  transform:rotateY(var(--lon)) rotateX(var(--lat)) translateZ(var(--rayon))}
+/* le post-it : sa taille suit la longueur de la question */
+.postit{position:absolute;left:0;top:0;transform:translate(-50%,-50%);backface-visibility:hidden;
+  width:max-content;max-width:13rem;padding:.8rem 1rem;text-align:left;cursor:pointer;
+  font:1.25rem/1.15 var(--corps);color:#14102b;border:4px solid #14102b;box-shadow:5px 5px 0 rgba(5,3,15,.55);
+  transition:filter .15s,box-shadow .15s}
+.postit:hover,.postit:focus-visible{color:#14102b;filter:brightness(1.12);box-shadow:5px 5px 0 var(--rose);outline:none}
+/* le style général des boutons (button:active) déplace l'élément au clic : on garde le post-it en place, sinon le clic est perdu */
+.postit:active{transform:translate(-50%,-50%);box-shadow:5px 5px 0 var(--rose)}
+.postit.c0{background:#ffd84a}
+.postit.c1{background:#ff8fb8}
+.postit.c2{background:#7be8ff}
+.postit.c3{background:#8dff9f}
+.postit.c4{background:#ffb86b}
+.postit.c5{background:#c9a8ff}
+
+/* la réponse : s'ouvre presque en plein écran (attribut popover, géré par le navigateur) */
+.reponse{margin:auto;width:min(64rem,94vw);min-height:60vh;max-height:90vh;overflow:auto;padding:2rem 2.25rem;color:var(--texte)}
+.reponse::backdrop{background:rgba(5,3,15,.8)}
+.reponse h2{font-size:.85rem;line-height:1.7}
+.reponse p{font-size:1.6rem;margin:0 0 1.5rem}
+
+/* petits écrans : pas de globe, les post-it sont simplement empilés */
+@media (prefers-reduced-motion:reduce){.globe{animation:none}}
+@media (max-width:760px){
+  .globe-scene{height:auto;perspective:none;overflow:visible;display:flex;flex-direction:column;gap:1rem}
+  .globe-disque,.anneau{display:none}
+  .globe-incline,.globe,.pt{position:static;width:auto;height:auto;transform:none;animation:none;display:contents}
+  .postit,.postit:active{position:static;transform:none;max-width:100%;width:100%}
+}

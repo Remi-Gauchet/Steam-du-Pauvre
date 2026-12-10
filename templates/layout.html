@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=3">
+  <link rel="stylesheet" href="/static/style.css?v=4">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -26,6 +26,7 @@
       <li><a href="/" {{if eq .Nav "accueil"}}aria-current="page"{{end}}>Accueil</a></li>
       <li><a href="/catalogue" {{if eq .Nav "catalogue"}}aria-current="page"{{end}}>Catalogue</a></li>
       <li><a href="/a-propos" {{if eq .Nav "apropos"}}aria-current="page"{{end}}>À propos</a></li>
+      <li><a href="/faq" {{if eq .Nav "faq"}}aria-current="page"{{end}}>FAQ</a></li>
     </ul>
   </nav>
   <form class="recherche-rapide" id="fq" action="/catalogue" method="get" role="search" autocomplete="off">

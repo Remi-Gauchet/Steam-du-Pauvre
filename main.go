@@ -227,6 +227,7 @@ func main() {
 	http.HandleFunc("/catalogue", catalogue)
 	http.HandleFunc("/jeu", fiche)
 	http.HandleFunc("/a-propos", aPropos)
+	http.HandleFunc("/faq", faq)
 	http.HandleFunc("/", accueil) // doit rester en dernier dans la lecture : c'est le "fourre-tout"
 
 	fmt.Println("Serveur lancé sur http://localhost:8080  (Ctrl+C pour l'arrêter)")
