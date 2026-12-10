@@ -1,0 +1,11 @@
+Projet Datadex, projet mentor de la matière Dev Web API
+à rendre le 4 janvier 2027
+présentation orale le 5 janvier.
+Barème : 12 points sur le travail rendu et 8 points sur la présentation orale
+
+10 min présentation avec diapo
+Faire une démonstration, montrer notre site
+expliquer pourquoi on a choisi ce thème
+s'il nous reste du temps, on peut commencer à expliquer notre code
+
+5 min de questions, ça peut être moins, si on a très bien expliqué avant
