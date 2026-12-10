@@ -4,6 +4,15 @@
 <section class="fiche-tete">
   <img src="{{.Thumbnail}}" alt="Image du jeu {{.Title}}">
   <div class="joueurs pix">
+    {{/* Le cœur, en haut à droite : un petit formulaire (POST /favori), sans JavaScript. Gris = pas favori, rouge = favori. */}}
+    <form class="coeur-fiche" method="post" action="/favori">
+      <input type="hidden" name="id" value="{{.ID}}">
+      <input type="hidden" name="retour" value="/jeu?id={{.ID}}">
+      <input type="hidden" name="action" value="{{if $.EstFavori}}retirer{{else}}ajouter{{end}}">
+      <button type="submit" class="coeur{{if $.EstFavori}} est-favori{{end}}" aria-pressed="{{if $.EstFavori}}true{{else}}false{{end}}" aria-label="{{if $.EstFavori}}Retirer {{.Title}} des favoris{{else}}Ajouter {{.Title}} aux favoris{{end}}" title="{{if $.EstFavori}}Retirer des favoris{{else}}Ajouter aux favoris{{end}}">
+        <svg viewBox="0 0 7 7" aria-hidden="true"><path d="M1 0h2v1H1zM4 0h2v1H4zM0 1h7v3H0zM1 4h5v1H1zM2 5h3v1H2zM3 6h1v1H3z"/></svg>
+      </button>
+    </form>
     <div class="label">Fiche du jeu</div>
     <dl class="infos">
       <dt>Genre</dt><dd>{{.Genre}}</dd>

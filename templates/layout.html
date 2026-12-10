@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=3">
+  <link rel="stylesheet" href="/static/style.css?v=4">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -35,6 +35,9 @@
   <div class="theme-switch">
     <a class="theme-toggle vers-clair" href="/theme?mode=light">Mode clair</a>
     <a class="theme-toggle vers-sombre" href="/theme?mode=dark">Mode sombre</a>
+    <a class="theme-toggle favoris-lien" href="/favoris" {{if eq .Nav "favoris"}}aria-current="page"{{end}}>
+      <svg viewBox="0 0 7 7" aria-hidden="true"><path d="M1 0h2v1H1zM4 0h2v1H4zM0 1h7v3H0zM1 4h5v1H1zM2 5h3v1H2zM3 6h1v1H3z"/></svg>Voir mes favoris
+    </a>
   </div>
 </header>
 <main class="wrap"> 

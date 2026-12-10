@@ -15,7 +15,7 @@ import (
 // Base : les trois champs que TOUTES les pages doivent envoyer (utilisés par layout.html).
 type Base struct {
 	Titre string // titre de l'onglet
-	Nav   string // "accueil", "catalogue" ou "apropos" : surligne le menu
+	Nav   string // "accueil", "catalogue", "favoris" ou "apropos" : surligne le menu
 	Query string // texte de la recherche (vide si aucune)
 	Theme string // "light", "dark" ou "" (= on suit l'appareil) : lu dans le cookie, voir themeDe
 
@@ -53,6 +53,7 @@ type pageFiche struct {
 	Plus         *Extreme      // jour le plus joué (nil si pas de courbe)
 	Moins        *Extreme      // jour le moins joué (nil si pas de courbe)
 	CensusAbsent bool          // true si le jeu n'est pas référencé par The Game Census (affiche une petite note)
+	EstFavori    bool          // true si le jeu est dans la liste de favoris : le cœur est alors rouge
 	LienBouton   string        // adresse du bouton du bas (Steam ou FreeToGame)
 	LibelleLien  string        // texte du bouton
 	TitreCourbe  string        // titre du graphique ("" = titre habituel de The Game Census)
@@ -65,6 +66,12 @@ type Census struct {
 	Date       string // jour du dernier relevé, ex : "20/11" : ccu.latest_at
 	LibellePic string // ex : "Pic de la veille (27/11)" ("" = "Pic sur 30 jours", la valeur de The Game Census)
 	Note       string // précision affichée sous le compteur, ex : "Toutes plateformes confondues" ("" = rien)
+}
+
+// vueFavoris : la page /favoris.
+type vueFavoris struct {
+	Base
+	Games []Jeu // les jeux en favori
 }
 
 type pageErreur struct {
