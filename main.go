@@ -231,6 +231,7 @@ func main() {
 	http.HandleFunc("/favori", basculerFavori) // le cœur de la fiche envoie son formulaire ici (POST)
 	http.HandleFunc("/favoris", pageFavoris)   // la page « Voir mes favoris »
 	http.HandleFunc("/a-propos", aPropos)
+	http.HandleFunc("/faq", faq)
 	http.HandleFunc("/", accueil) // doit rester en dernier dans la lecture : c'est le "fourre-tout"
 
 	fmt.Println("Serveur lancé sur http://localhost:8080  (Ctrl+C pour l'arrêter)")

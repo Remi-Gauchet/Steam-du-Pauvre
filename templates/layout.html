@@ -26,6 +26,7 @@
       <li><a href="/" {{if eq .Nav "accueil"}}aria-current="page"{{end}}>Accueil</a></li>
       <li><a href="/catalogue" {{if eq .Nav "catalogue"}}aria-current="page"{{end}}>Catalogue</a></li>
       <li><a href="/a-propos" {{if eq .Nav "apropos"}}aria-current="page"{{end}}>À propos</a></li>
+      <li><a href="/faq" {{if eq .Nav "faq"}}aria-current="page"{{end}}>FAQ</a></li>
     </ul>
   </nav>
   <form class="recherche-rapide" id="fq" action="/catalogue" method="get" role="search" autocomplete="off">

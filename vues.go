@@ -15,7 +15,7 @@ import (
 // Base : les trois champs que TOUTES les pages doivent envoyer (utilisés par layout.html).
 type Base struct {
 	Titre string // titre de l'onglet
-	Nav   string // "accueil", "catalogue", "favoris" ou "apropos" : surligne le menu
+	Nav   string // "accueil", "catalogue", "favoris", "apropos", "FAQ" : surligne le menu
 	Query string // texte de la recherche (vide si aucune)
 	Theme string // "light", "dark" ou "" (= on suit l'appareil) : lu dans le cookie, voir themeDe
 
