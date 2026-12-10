@@ -156,9 +156,10 @@ func fiche(w http.ResponseWriter, r *http.Request) {
 	}
 
 	page := pageFiche{
-		Base:   Base{Titre: jeu.Title, Nav: "catalogue", Theme: themeDe(r)},
-		Game:   jeu,
-		Detail: detail,
+		Base:      Base{Titre: jeu.Title, Nav: "catalogue", Theme: themeDe(r)},
+		Game:      jeu,
+		Detail:    detail,
+		EstFavori: estFavori(id),
 	}
 
 	// 2e API : The Game Census. Si le jeu n'y est pas (ou si l'API ne répond pas), ok vaut false :
@@ -214,6 +215,7 @@ func main() {
 	// Nombre de joueurs de chaque jeu : on relit d'abord la sauvegarde sur le disque (instantané),
 	// puis on rafraîchit en arrière-plan si elle est trop vieille (voir joueurs.go).
 	chargerSauvegardeJoueurs()
+	chargerFavoris() // la liste de favoris, relue depuis donnees/favoris.json
 	go lancerRafraichissementJoueurs()
 
 	// Les fichiers du dossier static/ (style.css) sont servis tels quels.
@@ -226,6 +228,8 @@ func main() {
 	http.HandleFunc("/theme", handleTheme) // bouton « Mode clair / Mode sombre » (cookie, voir vues.go)
 	http.HandleFunc("/catalogue", catalogue)
 	http.HandleFunc("/jeu", fiche)
+	http.HandleFunc("/favori", basculerFavori) // le cœur de la fiche envoie son formulaire ici (POST)
+	http.HandleFunc("/favoris", pageFavoris)   // la page « Voir mes favoris »
 	http.HandleFunc("/a-propos", aPropos)
 	http.HandleFunc("/", accueil) // doit rester en dernier dans la lecture : c'est le "fourre-tout"
 

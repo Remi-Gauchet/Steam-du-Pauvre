@@ -1,0 +1,13 @@
+{{template "header" .}}
+<h1>Mes favoris</h1>
+<p class="intro-favoris">Cette liste est commune à tous les visiteurs du site.</p>
+{{if .Games}}
+<ul class="grille">{{range .Games}}{{template "carte" .}}{{end}}</ul>
+{{else}}
+<div class="vide pix">
+  <h2>Aucun favori pour le moment</h2>
+  <p>Ouvre la fiche d'un jeu et clique sur le cœur pour l'ajouter ici.</p>
+  <a class="btn" href="/catalogue">Voir le catalogue</a>
+</div>
+{{end}}
+{{template "footer" .}}
