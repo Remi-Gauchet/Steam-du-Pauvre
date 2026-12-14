@@ -47,6 +47,27 @@
   --coeur-off:#8f89b5;
   color:var(--texte);
 }
+/* Header et footer : banderole claire en thème clair */
+:root[data-theme="light"] .entete,
+:root[data-theme="light"] .pied{
+  background-image:url("banderole-claire.jpeg");
+  --texte:#1c1740; --discret:#5b5390; --lien:#0b5cad;
+  --nuit-3:#d3c8f0; --champ-bg:#ffffff; --focus:#1c1740; --hover-bord:#c2185b;
+}
+:root[data-theme="light"] .menu a:hover,
+:root[data-theme="light"] .menu a[aria-current="page"]{color:#c2185b;border-color:#c2185b}
+
+@media (prefers-color-scheme: light){
+  :root:not([data-theme]) .entete,
+  :root:not([data-theme]) .pied{
+    background-image:url("banderole-claire.jpeg");
+    --texte:#1c1740; --discret:#5b5390; --lien:#0b5cad;
+    --nuit-3:#d3c8f0; --champ-bg:#ffffff; --focus:#1c1740; --hover-bord:#c2185b;
+  }
+  :root:not([data-theme]) .menu a:hover,
+  :root:not([data-theme]) .menu a[aria-current="page"]{color:#c2185b;border-color:#c2185b}
+}
+
 *{box-sizing:border-box}
 html{image-rendering:pixelated}
 body{margin:0;background:var(--nuit);color:var(--texte);font:1.35rem/1.35 var(--corps);
@@ -69,8 +90,8 @@ main::before{content:"";position:fixed;inset:0;z-index:-1;opacity:.07;pointer-ev
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 8'%3E%3Cpath fill='%23ffffff' fill-rule='evenodd' d='M2 0h1v1h1v1h3V1h1V0h1v1h-1v1h1v1h1v3h-1v1h-1V6h-1v1H8V6H3v1H2V6H1v1H0V3h1V2h1V1H2zM3 3v1h1V3zm4 0v1h1V3z'/%3E%3C/svg%3E") center 55%/min(520px,80vw) no-repeat}
 
 /* ----- En-tête : marquee de borne d'arcade ----- */
-.entete{position:relative;background:var(--ombre);text-align:center;padding:1.5rem 1rem 1.25rem;
-  background-image:radial-gradient(var(--nuit-2) 2px,transparent 2px);background-size:12px 12px}
+.entete{position:relative;text-align:center;padding:1.5rem 1rem 1.25rem;
+  background:var(--ombre) url("banderole-sombre.jpeg") center/cover no-repeat}
 .accueil-lien{position:absolute;top:1rem;left:1.25rem;width:36px;height:36px;color:var(--texte)}
 .accueil-lien:hover{color:var(--jaune)}
 .accueil-lien svg{width:100%;height:100%;fill:currentColor;shape-rendering:crispEdges}
@@ -168,7 +189,7 @@ input:focus,select:focus{border-color:var(--lien)}
 .erreur .code{font:4rem var(--titre);color:var(--rose);text-shadow:6px 6px 0 var(--ombre)}
 
 /* ----- Pied de page ----- */
-.pied{position:relative;background:var(--ombre);padding:1.5rem 1rem 1.25rem;text-align:center;color:var(--discret);font-size:1.1rem}
+.pied{position:relative;background:var(--ombre) url("banderole-sombre.jpeg") center/cover no-repeat;padding:1.5rem 1rem 1.25rem;text-align:center;color:var(--discret);font-size:1.1rem}
 .pied .logo-mini{display:inline-flex;align-items:center;gap:.75rem;color:var(--texte);font-size:1.2rem}
 .pied .logo-mini svg{width:32px;height:24px;fill:var(--vert);shape-rendering:crispEdges}
 .pied p{margin:.35rem 0 0}
