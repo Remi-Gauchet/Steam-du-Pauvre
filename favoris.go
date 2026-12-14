@@ -160,7 +160,7 @@ func pageFavoris(w http.ResponseWriter, r *http.Request) {
 	}
 	trier(liste, "nom")
 	render(w, http.StatusOK, "favoris.html", vueFavoris{
-		Base:  Base{Titre: "Favoris", Nav: "favoris", Theme: themeDe(r)},
+		Base:  Base{Titre: "Favoris", Nav: "favoris", Theme: themeDe(r), Langue: langueDe(r)},
 		Games: liste,
 	})
 }

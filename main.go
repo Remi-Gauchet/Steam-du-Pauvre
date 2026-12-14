@@ -65,7 +65,7 @@ func accueil(w http.ResponseWriter, r *http.Request) {
 
 	genres := genresDe(jeux)
 	render(w, http.StatusOK, "index.html", pageIndex{
-		Base:        Base{Titre: "Accueil", Nav: "accueil", Theme: themeDe(r)},
+		Base:        Base{Titre: "Accueil", Nav: "accueil", Theme: themeDe(r), Langue: langueDe(r)},
 		TotalGames:  len(jeux),
 		TotalGenres: len(genres),
 		TopGenre:    topGenre,
@@ -110,7 +110,7 @@ func catalogue(w http.ResponseWriter, r *http.Request) {
 
 	// 4. On remplit la "fiche de données" que catalogue.html attend (voir vues.go).
 	render(w, http.StatusOK, "catalogue.html", pageCatalogue{
-		Base:           Base{Titre: "Catalogue", Nav: "catalogue", Query: c.Q, Theme: themeDe(r)},
+		Base:           Base{Titre: "Catalogue", Nav: "catalogue", Query: c.Q, Theme: themeDe(r), Langue: langueDe(r)},
 		Games:          res.Games,
 		Total:          res.Total,
 		Page:           res.Page,
@@ -156,7 +156,7 @@ func fiche(w http.ResponseWriter, r *http.Request) {
 	}
 
 	page := pageFiche{
-		Base:      Base{Titre: jeu.Title, Nav: "catalogue", Theme: themeDe(r)},
+		Base:      Base{Titre: jeu.Title, Nav: "catalogue", Theme: themeDe(r), Langue: langueDe(r)},
 		Game:      jeu,
 		Detail:    detail,
 		EstFavori: estFavori(id),
@@ -202,7 +202,7 @@ func fiche(w http.ResponseWriter, r *http.Request) {
 
 // aPropos : page statique, pas besoin de données.
 func aPropos(w http.ResponseWriter, r *http.Request) {
-	render(w, http.StatusOK, "apropos.html", Base{Titre: "À propos", Nav: "apropos", Theme: themeDe(r)})
+	render(w, http.StatusOK, "apropos.html", Base{Titre: "À propos", Nav: "apropos", Theme: themeDe(r), Langue: langueDe(r)})
 }
 
 // ---------- Démarrage ----------
@@ -217,6 +217,7 @@ func main() {
 	chargerSauvegardeJoueurs()
 	chargerFavoris() // la liste de favoris, relue depuis donnees/favoris.json
 	go lancerRafraichissementJoueurs()
+	go lancerTraduction() // traduit les descriptions en français, en arrière-plan (voir traduction.go)
 
 	// Les fichiers du dossier static/ (style.css) sont servis tels quels.
 	statique := http.StripPrefix("/static/", http.FileServer(http.Dir("static")))
@@ -225,7 +226,8 @@ func main() {
 		statique.ServeHTTP(w, r)
 	})
 
-	http.HandleFunc("/theme", handleTheme) // bouton « Mode clair / Mode sombre » (cookie, voir vues.go)
+	http.HandleFunc("/theme", handleTheme)   // bouton « Mode clair / Mode sombre » (cookie, voir vues.go)
+	http.HandleFunc("/langue", handleLangue) // bouton « EN / FR » (cookie, voir langue.go)
 	http.HandleFunc("/catalogue", catalogue)
 	http.HandleFunc("/jeu", fiche)
 	http.HandleFunc("/favori", basculerFavori) // le cœur de la fiche envoie son formulaire ici (POST)
@@ -235,5 +237,6 @@ func main() {
 	http.HandleFunc("/", accueil) // doit rester en dernier dans la lecture : c'est le "fourre-tout"
 
 	fmt.Println("Serveur lancé sur http://localhost:8080  (Ctrl+C pour l'arrêter)")
-	log.Fatal(http.ListenAndServe(":8080", nil))
+	// avecLangue retient ?lang=en dans le cookie pour toutes les pages
+	log.Fatal(http.ListenAndServe(":8080", avecLangue(http.DefaultServeMux)))
 }

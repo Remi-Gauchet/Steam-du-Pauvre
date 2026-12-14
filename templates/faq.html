@@ -1,8 +1,8 @@
 {{template "header" .}}
-<h1>FAQ</h1>
-<p class="faq-intro">Les questions que vous nous posez le plus. Le globe tourne tout seul : survolez-le pour l'arrêter, et cliquez sur un post-it pour lire la réponse.</p>
+<h1>{{t "FAQ"}}</h1>
+<p class="faq-intro">{{t "Les questions que vous nous posez le plus. Le globe tourne tout seul : survolez-le pour l'arrêter, et cliquez sur un post-it pour lire la réponse."}}</p>
 
-<section class="globe-scene" aria-label="Questions fréquentes">
+<section class="globe-scene" aria-label="{{t "Questions fréquentes"}}">
   <div class="globe-disque" aria-hidden="true"></div>
   <div class="globe-incline">
     <div class="globe">
@@ -12,7 +12,7 @@
       <span class="anneau equateur" aria-hidden="true"></span>
       {{range .PostIts}}
       <div class="pt" style="--lon:{{.Lon}}deg; --lat:{{.Lat}}deg">
-        <button type="button" class="postit c{{.Index}}" popovertarget="reponse-{{.Index}}">{{.Question}}</button>
+        <button type="button" class="postit c{{.Index}}" popovertarget="reponse-{{.Index}}">{{t .Question}}</button>
       </div>
       {{end}}
     </div>
@@ -21,9 +21,9 @@
 
 {{range .PostIts}}
 <div popover id="reponse-{{.Index}}" class="reponse pix">
-  <h2>{{.Question}}</h2>
-  <p>{{.Reponse}}</p>
-  <button type="button" popovertarget="reponse-{{.Index}}" popovertargetaction="hide">Fermer</button>
+  <h2>{{t .Question}}</h2>
+  <p>{{t .Reponse}}</p>
+  <button type="button" popovertarget="reponse-{{.Index}}" popovertargetaction="hide">{{t "Fermer"}}</button>
 </div>
 {{end}}
 

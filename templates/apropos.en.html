@@ -1,0 +1,61 @@
+{{template "header" .}}
+<h1>About</h1>
+
+<section class="bloc pix">
+  <h2>The team (who are we)</h2>
+  <ul class="equipe">
+    <li>Marotte Valentin : <a href="https://github.com/valentin371">GitHub</a></li>
+    <li>Gauchet Rémi : <a href="https://github.com/Remi-Gauchet">GitHub</a></li>
+  </ul>
+</section>
+
+<section class="bloc pix">
+  <h2>Our goal</h2>
+  <p>Steam Du Pauvre ("the poor man's Steam") is our very first interactive website, built for our course "Web Dev and API Consumption".</p>
+  <p>We created this site to offer players without income a platform listing free games.</p>
+  <p>The game directory comes from FreeToGame; the player data comes from The Game Census (Steam games) and from Epic Games' Fortnite Data API.</p>
+</section>
+
+<section class="bloc pix">
+  <h2>Logbook</h2>
+  <p>Three technical decisions we made, and why.</p>
+
+  <h3>1. The FreeToGame directory</h3>
+  <p>FreeToGame only lists free games, which is exactly the audience we are aiming at. It needs no key, gives the full list of 416 games in a single route and the details of one game in another.</p>
+
+  <h3>2. Our statistics through The Game Census</h3>
+  <p>The Game Census gives us precise attendance figures. The problem: it does not use the same identifiers as FreeToGame. So we download its list of games once a day and find each game by its title.</p>
+  <p>Fortnite is not on Steam, so The Game Census does not know it, and Epic Games offers no equivalent. We therefore added its Fortnite Data API, for this game only.</p>
+
+  <h3>3. An in-memory cache and a local backup</h3>
+  <p>The catalogue, the game details and the Census sheets are kept in memory for 10 minutes. <br>
+    Player counts are refreshed every 15 minutes in the background, one game at a time. And the saved file lets the site have data as soon as it starts.</p>
+
+  <h3>With one more week</h3>
+  <p>If we had had one more week, we would have liked to add an API acting as an automatic translator for the descriptions.</p>
+</section>
+<section class="bloc pix faq">
+  <h2>FAQ: our feedback</h2>
+
+  <details>
+    <summary>What was your main difficulty and how did you overcome it?</summary>
+    <p>Go code for the web was a brand new "discipline" to learn. It was the first time we used APIs: we had to understand how to call them and how to retrieve their data.</p>
+  </details>
+
+  <details>
+    <summary>Which feature are you proudest of and how did you implement it?</summary>
+    <p>The player statistics chart: it is always nice to have up-to-date data. We had to retrieve The Game Census statistics from the FreeToGame catalogue. The difficulty was finding the identifier of each game to determine which endpoint to query.</p>
+  </details>
+
+  <details>
+    <summary>What did you learn about APIs and Go, and which resources helped you the most?</summary>
+    <p>We learned that some data is easier to access than we thought, which opens up possibilities for other applications that have nothing to do with video games. We also improved in Go by using standard library packages we did not know.</p>
+  </details>
+
+  <details>
+    <summary>What would you do differently if you started again?</summary>
+    <p>We would have liked to increase the number of listed games.</p>
+  </details>
+</section>
+
+{{template "footer" .}}

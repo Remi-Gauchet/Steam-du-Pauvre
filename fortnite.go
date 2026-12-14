@@ -169,7 +169,8 @@ func FortnitePourJeu() (DonneesCensus, bool) {
 		if len(complets) > 0 {
 			veille := complets[len(complets)-1]
 			d.Census.Peak = int(math.Round(veille.Joueurs))
-			d.Census.LibellePic = "Pic de la veille (" + veille.Date.Format("02/01") + ")"
+			d.Census.LibellePic = "Pic de la veille" // le gabarit le traduit
+			d.Census.DatePic = veille.Date.Format("02/01")
 		}
 		d.ChartSVG, d.Plus, d.Moins = courbeJours(complets)
 	}

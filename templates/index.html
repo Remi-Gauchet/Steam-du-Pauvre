@@ -1,44 +1,44 @@
 {{template "header" .}}
 <section class="hero">
   <div>
-    <h1>Quel jeu gratuit va manger ta soirée ?</h1>
-    <p>Tous les jeux gratuits sur PC au même endroit : cherche, filtre et trouve le jeu qui te correspond.</p>
-    <p><a class="btn" href="/catalogue">Voir le catalogue</a></p>
+    <h1>{{t "Quel jeu gratuit va manger ta soirée ?"}}</h1>
+    <p>{{t "Tous les jeux gratuits sur PC au même endroit : cherche, filtre et trouve le jeu qui te correspond."}}</p>
+    <p><a class="btn" href="/catalogue">{{t "Voir le catalogue"}}</a></p>
   </div>
-  <div class="borne pix" role="group" aria-label="Chiffre clé">
-    <div class="label">Jeux gratuits référencés</div>
+  <div class="borne pix" role="group" aria-label="{{t "Chiffre clé"}}">
+    <div class="label">{{t "Jeux gratuits référencés"}}</div>
     <div class="compteur">{{.TotalGames}}</div>
-    <span class="live">catalogue FreeToGame</span>
+    <span class="live">{{t "catalogue FreeToGame"}}</span>
   </div>
 </section>
 
 <section aria-labelledby="genres">
-  <h2 id="genres">Quel est ton style de jeu?</h2>
-  <div class="chips">{{range .Genres}}<a class="tag chip" href="/catalogue?genre={{.}}">{{.}}</a>{{end}}</div>
+  <h2 id="genres">{{t "Quel est ton style de jeu?"}}</h2>
+  <div class="chips">{{range .Genres}}<a class="tag chip" href="/catalogue?genre={{.}}">{{tg .}}</a>{{end}}</div>
 </section>
 
 {{if .GraphSVG}}
 <section class="bloc pix graph" aria-labelledby="g-titre">
-  <h2 id="g-titre">Nombre de jeux par genre</h2>
+  <h2 id="g-titre">{{t "Nombre de jeux par genre"}}</h2>
   {{.GraphSVG}}
 </section>
 {{end}}
 
 <section aria-labelledby="top">
-  <h2 id="top">Dernières sorties</h2>
+  <h2 id="top">{{t "Dernières sorties"}}</h2>
   <ul class="grille">{{range .Nouveautes}}{{template "carte" .}}{{end}}</ul>
 </section>
 
 {{if .Populaires}}
 <section aria-labelledby="populaires">
-  <h2 id="populaires">Les plus joués</h2>
+  <h2 id="populaires">{{t "Les plus joués"}}</h2>
   <ul class="grille">{{range .Populaires}}{{template "carte" .}}{{end}}</ul>
 </section>
 {{end}}
 
-<section class="stats" aria-label="Chiffres du catalogue">
-  <div class="stat pix"><b>{{.TotalGames}}</b>jeux gratuits</div>
-  <div class="stat pix"><b>{{.TotalGenres}}</b>genres</div>
-  <div class="stat pix"><b>{{.TopGenre}}</b>genre le plus fourni</div>
+<section class="stats" aria-label="{{t "Chiffres du catalogue"}}">
+  <div class="stat pix"><b>{{.TotalGames}}</b>{{t "jeux gratuits"}}</div>
+  <div class="stat pix"><b>{{.TotalGenres}}</b>{{t "genres"}}</div>
+  <div class="stat pix"><b>{{tg .TopGenre}}</b>{{t "genre le plus fourni"}}</div>
 </section>
 {{template "footer" .}}

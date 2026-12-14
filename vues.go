@@ -18,6 +18,7 @@ type Base struct {
 	Nav   string // "accueil", "catalogue", "favoris", "apropos", "FAQ" : surligne le menu
 	Query string // texte de la recherche (vide si aucune)
 	Theme string // "light", "dark" ou "" (= on suit l'appareil) : lu dans le cookie, voir themeDe
+	Langue string // "fr" ou "en" : lu dans l'adresse (?lang=) ou le cookie, voir langueDe (langue.go)
 
 	AvecCensus   bool // true quand la 2e API (The Game Census) est utilisée : ajoute sa source au pied de page
 	AvecFortnite bool // true pour la fiche de Fortnite (Fortnite Data API d'Epic Games) : ajoute sa source au pied de page
@@ -64,7 +65,8 @@ type Census struct {
 	Current    int    // joueurs en ce moment : ccu.latest
 	Peak       int    // pic sur 30 jours : ccu.peak_30d
 	Date       string // jour du dernier relevé, ex : "20/11" : ccu.latest_at
-	LibellePic string // ex : "Pic de la veille (27/11)" ("" = "Pic sur 30 jours", la valeur de The Game Census)
+	LibellePic string // ex : "Pic de la veille" ("" = "Pic sur 30 jours", la valeur de The Game Census)
+	DatePic    string // date ajoutée après le libellé du pic, ex : "27/11" ("" = rien)
 	Note       string // précision affichée sous le compteur, ex : "Toutes plateformes confondues" ("" = rien)
 }
 
@@ -88,7 +90,28 @@ type JeuDetail struct {
 
 // render lit les gabarits à chaque appel (pratique : on modifie le HTML, on rafraîchit la page).
 func render(w http.ResponseWriter, code int, nom string, data any) {
-	tpl, err := template.ParseGlob("templates/*.html")
+	// La langue de la page : toutes nos pages contiennent Base, qui a la méthode Lang().
+	lang := "fr"
+	if l, ok := data.(interface{ Lang() string }); ok {
+		lang = l.Lang()
+	}
+	if lang == "en" && nom == "apropos.html" {
+		nom = "apropos.en.html" // la page « À propos » a une version anglaise entière
+	}
+	// Les fonctions de traduction sont créées pour CETTE page : elles « connaissent » sa langue.
+	// Dans un gabarit : {{t "Catalogue"}}, {{tg .Genre}}, {{tp .Platform}}, {{tdesc .Texte}}...
+	attente := false // passe à true si une description est en cours de traduction
+	funcs := template.FuncMap{
+		"t":  func(s string) string { return t(lang, s) },
+		"tg": func(s string) string { return tg(lang, s) },
+		"tp": func(s string) string { return tp(lang, s) },
+		// description d'une fiche (traduite en priorité) et d'une carte (en second)
+		"tdesc": func(s string) string { return descriptionTraduite(lang, s, true, &attente) },
+		"tcarte": func(s string) string { return descriptionTraduite(lang, s, false, &attente) },
+		// petite phrase sous la description : « Traduit automatiquement » ou « texte original »
+		"notedesc": func(s string) string { return noteDescription(lang, s) },
+	}
+	tpl, err := template.New("").Funcs(funcs).ParseGlob("templates/*.html")
 	if err != nil {
 		log.Println("gabarits :", err)
 		http.Error(w, "erreur interne", http.StatusInternalServerError)
@@ -100,6 +123,13 @@ func render(w http.ResponseWriter, code int, nom string, data any) {
 		http.Error(w, "erreur interne", http.StatusInternalServerError)
 		return
 	}
+	// Des descriptions sont en cours de traduction : la page se recharge toute seule dans 2 secondes
+	// (sauf si la limite du jour de MyMemory est atteinte : ça ne servirait à rien).
+	if attente && code == http.StatusOK && !quotaBloque() {
+		page := strings.Replace(buf.String(), "</head>", "<meta http-equiv=\"refresh\" content=\"2\">\n</head>", 1)
+		buf.Reset()
+		buf.WriteString(page)
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(code)
 	_, _ = buf.WriteTo(w)
@@ -107,7 +137,7 @@ func render(w http.ResponseWriter, code int, nom string, data any) {
 
 // erreur affiche la page "GAME OVER" avec le bon code HTTP (400, 404, 502...).
 func erreur(w http.ResponseWriter, r *http.Request, code int, message string) {
-	render(w, code, "erreur.html", pageErreur{Base: Base{Titre: "Erreur", Theme: themeDe(r)}, Code: code, Message: message})
+	render(w, code, "erreur.html", pageErreur{Base: Base{Titre: "Erreur", Theme: themeDe(r), Langue: langueDe(r)}, Code: code, Message: message})
 }
 
 // themeDe lit le thème choisi par le visiteur dans le cookie "theme".

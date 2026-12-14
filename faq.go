@@ -59,7 +59,7 @@ func faq(w http.ResponseWriter, r *http.Request) {
 		postits[i] = q
 	}
 	render(w, http.StatusOK, "faq.html", pageFAQ{
-		Base:    Base{Titre: "FAQ", Nav: "faq", Theme: themeDe(r)},
+		Base:    Base{Titre: "FAQ", Nav: "faq", Theme: themeDe(r), Langue: langueDe(r)},
 		PostIts: postits,
 	})
 }

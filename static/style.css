@@ -218,6 +218,10 @@ input:focus,select:focus{border-color:var(--lien)}
   .accueil-lien{top:.6rem;left:.6rem}
 }
 
+/* ----- Petit bouton de langue (EN / FR), sous « Voir mes favoris » ----- */
+.theme-toggle.langue-lien{align-self:flex-end;font-size:.45rem;padding:.35rem .55rem;border-width:3px;box-shadow:3px 3px 0 var(--ombre)}
+.note-trad{font-size:.85rem;opacity:.7;margin-top:.5rem}
+
 /* ---------- FAQ (page À propos) : questions dépliables, sans JavaScript ---------- */
 .faq details{margin-bottom:1rem;border-left:4px solid var(--rose);padding-left:1rem}
 .faq summary{cursor:pointer;color:var(--cyan);font-family:var(--titre);font-size:.75rem;line-height:1.8;padding:.4rem 0;transition:color .2s}
