@@ -1,17 +1,10 @@
 package main
 
-import (
-	"encoding/json"
-	"fmt"
-	"net/http"
-	"strings"
-	"time"
-)
+// freetogame.go : la 1re API, FreeToGame (la liste des jeux gratuits).
 
-// je définit un délai limite de 5 secondes pour la réponse de l'API
-var client = &http.Client{Timeout: 5 * time.Second}
+import "strings"
 
-// ici je définit la structure Jeu dont les caractéristiques seront remplies par l'API
+// Jeu : un jeu de la collection, rempli par l'API FreeToGame.
 type Jeu struct {
 	ID                   int    `json:"id"`
 	Title                string `json:"title"`
@@ -28,21 +21,11 @@ type Jeu struct {
 
 const urlJeux = "https://www.freetogame.com/api/games"
 
-// ChargerJeux appelle FreeToGame et retourne la liste des jeux
+// ChargerJeux appelle FreeToGame et retourne la liste des jeux.
 func ChargerJeux() ([]Jeu, error) {
-	resp, err := client.Get(urlJeux)
-	if err != nil {
-		return nil, fmt.Errorf("appel impossible : %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("l'API a répondu %d", resp.StatusCode)
-	}
-
 	var jeux []Jeu
-	if err := json.NewDecoder(resp.Body).Decode(&jeux); err != nil {
-		return nil, fmt.Errorf("JSON illisible : %w", err)
+	if err := getJSON(client, urlJeux, &jeux); err != nil {
+		return nil, err
 	}
 	for i := range jeux {
 		jeux[i].Title = strings.TrimSpace(jeux[i].Title)

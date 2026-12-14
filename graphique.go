@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"html/template"
 	"math"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -34,12 +34,11 @@ type Extreme struct {
 // courbeJours est la fonction à appeler : elle dessine la courbe et retrouve le jour le plus joué
 // et le jour le moins joué. S'il y a moins de 2 jours, le dessin est vide et les deux extrêmes valent nil.
 func courbeJours(points []pointJour) (svg template.HTML, plus, moins *Extreme) {
-	svg = graphiqueJours(points)
-	if svg == "" {
-		return "", nil, nil
+	if len(points) < 2 || !points[len(points)-1].Date.After(points[0].Date) {
+		return "", nil, nil // moins de 2 jours différents : rien à relier
 	}
 	imax, imin := indicesExtremes(points)
-	return svg, nouvelExtreme(points[imax]), nouvelExtreme(points[imin])
+	return graphiqueJours(points, imax, imin), nouvelExtreme(points[imax]), nouvelExtreme(points[imin])
 }
 
 // nouvelExtreme met un jour en forme pour l'affichage.
@@ -58,12 +57,30 @@ func preparerPoints(serie []jourCCU) []pointJour {
 		}
 		points = append(points, pointJour{Date: t, Joueurs: j.Avg})
 	}
-	sort.Slice(points, func(a, b int) bool { return points[a].Date.Before(points[b].Date) })
+	trierPoints(points)
 
 	if len(points) > maxJours {
 		points = points[len(points)-maxJours:]
 	}
 	return points
+}
+
+// trierPoints range les jours du plus ancien au plus récent.
+func trierPoints(points []pointJour) {
+	slices.SortFunc(points, func(a, b pointJour) int { return a.Date.Compare(b.Date) })
+}
+
+// premiersDuMois retourne le 1er de chaque mois compris entre debut et fin (pour les graduations).
+func premiersDuMois(debut, fin time.Time) []time.Time {
+	var mois []time.Time
+	m := time.Date(debut.Year(), debut.Month(), 1, 0, 0, 0, 0, time.UTC)
+	if m.Before(debut) {
+		m = m.AddDate(0, 1, 0)
+	}
+	for ; !m.After(fin); m = m.AddDate(0, 1, 0) {
+		mois = append(mois, m)
+	}
+	return mois
 }
 
 // indicesExtremes retourne la position du jour le plus joué et celle du jour le moins joué.
@@ -126,39 +143,24 @@ const (
 	couleurRouge = "var(--rouge,#ff4d4d)"
 )
 
-// graphiqueJours dessine la courbe jour par jour. Retourne "" s'il y a moins de 2 jours (rien à relier).
-func graphiqueJours(points []pointJour) template.HTML {
-	if len(points) < 2 {
-		return ""
-	}
+// graphiqueJours dessine la courbe jour par jour (au moins 2 jours différents : courbeJours le vérifie).
+// imax et imin : positions du jour le plus joué et du jour le moins joué.
+func graphiqueJours(points []pointJour, imax, imin int) template.HTML {
 	premierJour, dernierJour := points[0].Date, points[len(points)-1].Date
 	duree := dernierJour.Sub(premierJour).Hours()
-	if duree <= 0 {
-		return ""
-	}
+	jourMax, jourMin := points[imax], points[imin]
 
 	// Le cadre du dessin : x va de 90 à 580, y de 20 (haut) à 160 (bas).
 	// La marge de gauche est large pour loger des nombres comme "1 000 000".
 	const gauche, droite, haut, bas = 90.0, 580.0, 20.0, 160.0
 
 	// Échelle verticale : de la plus petite à la plus grande valeur, avec un peu de marge.
-	vmin, vmax := points[0].Joueurs, points[0].Joueurs
-	for _, p := range points {
-		if p.Joueurs < vmin {
-			vmin = p.Joueurs
-		}
-		if p.Joueurs > vmax {
-			vmax = p.Joueurs
-		}
-	}
+	vmin, vmax := jourMin.Joueurs, jourMax.Joueurs
 	marge := (vmax - vmin) * 0.1
 	if marge == 0 {
 		marge = vmax*0.1 + 1
 	}
-	vmin, vmax = vmin-marge, vmax+marge
-	if vmin < 0 {
-		vmin = 0
-	}
+	vmin, vmax = max(vmin-marge, 0), vmax+marge
 
 	// x et y convertissent une date / une valeur en position dans le dessin.
 	x := func(d time.Time) float64 {
@@ -167,11 +169,8 @@ func graphiqueJours(points []pointJour) template.HTML {
 	y := func(valeur float64) float64 {
 		return bas - (valeur-vmin)/(vmax-vmin)*(bas-haut)
 	}
-
-	// Les deux jours extrêmes.
-	imax, imin := indicesExtremes(points)
-	jourMax, jourMin := points[imax], points[imin]
 	yMax, yMin := y(jourMax.Joueurs), y(jourMin.Joueurs)
+	mois := premiersDuMois(premierJour, dernierJour)
 
 	var b strings.Builder
 	b.WriteString(`<svg viewBox="0 0 600 206" role="img" aria-label="Nombre moyen de joueurs par jour">`)
@@ -185,12 +184,8 @@ func graphiqueJours(points []pointJour) template.HTML {
 		fmt.Fprintf(&b, `<path d="M%.0f %.1fH%.0f"/>`, gauche, y(k*pas), droite)
 	}
 	// --- Graduation horizontale : un trait vertical au 1er de chaque mois.
-	mois := time.Date(premierJour.Year(), premierJour.Month(), 1, 0, 0, 0, 0, time.UTC)
-	if mois.Before(premierJour) {
-		mois = mois.AddDate(0, 1, 0)
-	}
-	for ; !mois.After(dernierJour); mois = mois.AddDate(0, 1, 0) {
-		fmt.Fprintf(&b, `<path d="M%.1f %.0fV%.0f"/>`, x(mois), haut, bas+5)
+	for _, m := range mois {
+		fmt.Fprintf(&b, `<path d="M%.1f %.0fV%.0f"/>`, x(m), haut, bas+5)
 	}
 	b.WriteString(`</g>`)
 
@@ -204,25 +199,26 @@ func graphiqueJours(points []pointJour) template.HTML {
 	}
 
 	// Noms de mois sous le graphique.
-	mois = time.Date(premierJour.Year(), premierJour.Month(), 1, 0, 0, 0, 0, time.UTC)
-	if mois.Before(premierJour) {
-		mois = mois.AddDate(0, 1, 0)
-	}
-	for ; !mois.After(dernierJour); mois = mois.AddDate(0, 1, 0) {
-		fmt.Fprintf(&b, `<text x="%.1f" y="180" text-anchor="middle">%s</text>`, x(mois), moisCourts[mois.Month()-1])
+	for _, m := range mois {
+		fmt.Fprintf(&b, `<text x="%.1f" y="180" text-anchor="middle">%s</text>`, x(m), moisCourts[m.Month()-1])
 	}
 
 	// Première et dernière date de l'historique, sur une ligne à part.
 	fmt.Fprintf(&b, `<text x="%.0f" y="201" text-anchor="start">%s</text>`, gauche, premierJour.Format("02/01"))
 	fmt.Fprintf(&b, `<text x="%.0f" y="201" text-anchor="end">%s</text>`, droite, dernierJour.Format("02/01"))
 
-	// --- Les extrêmes : un trait pointillé de l'axe jusqu'au point, et la valeur exacte écrite sur l'axe.
-	extreme := func(p pointJour, yp float64, couleur string) {
-		fmt.Fprintf(&b, `<path d="M%.0f %.1fH%.1f" fill="none" stroke-dasharray="4 4" style="stroke:%s"/>`, gauche, yp, x(p.Date), couleur)
-		fmt.Fprintf(&b, `<text x="%.0f" y="%.1f" text-anchor="end" style="fill:%s">%s</text>`, gauche-6, yp+5, couleur, espaces(int(math.Round(p.Joueurs))))
+	// Les deux extrêmes : le plus joué en vert, le moins joué en rouge.
+	extremes := []struct {
+		p       pointJour
+		yp      float64
+		couleur string
+	}{{jourMax, yMax, couleurVert}, {jourMin, yMin, couleurRouge}}
+
+	// --- Un trait pointillé de l'axe jusqu'au point, et la valeur exacte écrite sur l'axe.
+	for _, e := range extremes {
+		fmt.Fprintf(&b, `<path d="M%.0f %.1fH%.1f" fill="none" stroke-dasharray="4 4" style="stroke:%s"/>`, gauche, e.yp, x(e.p.Date), e.couleur)
+		fmt.Fprintf(&b, `<text x="%.0f" y="%.1f" text-anchor="end" style="fill:%s">%s</text>`, gauche-6, e.yp+5, e.couleur, espaces(int(math.Round(e.p.Joueurs))))
 	}
-	extreme(jourMax, yMax, couleurVert)
-	extreme(jourMin, yMin, couleurRouge)
 
 	// --- La courbe
 	coords := make([]string, 0, len(points))
@@ -232,8 +228,9 @@ func graphiqueJours(points []pointJour) template.HTML {
 	fmt.Fprintf(&b, `<polyline class="courbe" points="%s"/>`, strings.Join(coords, " "))
 
 	// --- Un carré sur chacun des deux jours extrêmes, par-dessus la courbe.
-	fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="10" height="10" style="fill:%s"/>`, x(jourMax.Date)-5, yMax-5, couleurVert)
-	fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="10" height="10" style="fill:%s"/>`, x(jourMin.Date)-5, yMin-5, couleurRouge)
+	for _, e := range extremes {
+		fmt.Fprintf(&b, `<rect x="%.1f" y="%.1f" width="10" height="10" style="fill:%s"/>`, x(e.p.Date)-5, e.yp-5, e.couleur)
+	}
 
 	b.WriteString(`</svg>`)
 	return template.HTML(b.String())

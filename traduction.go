@@ -21,8 +21,8 @@ import (
 	"errors"
 	"fmt"
 	"html"
-	"io"
 	"log"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
@@ -32,18 +32,16 @@ import (
 )
 
 const (
-	fichierTraductions = "donnees/traductions.json"
+	fichierTraductions = dossierDonnees + "/traductions.json"
+	adresseMyMemory    = "https://api.mymemory.translated.net/get"
 	tailleMorceauMax   = 400 // octets : l'API accepte 500 au maximum, on garde de la marge
 	fileMax            = 300 // on ne met pas plus de 300 morceaux en attente
 	pauseEntreAppels   = 300 * time.Millisecond
-	nbTravailleurs     = 4 // traductions faites en même temps (une page = beaucoup de petites descriptions)
+	nbTravailleurs     = 4         // traductions faites en même temps (une page = beaucoup de petites descriptions)
 	pauseApresQuota    = time.Hour // quota fini : on arrête d'appeler l'API pendant une heure
 	pauseApresAbandon  = 10 * time.Minute
-	essaisTraduction = 3
+	essaisTraduction   = 3
 )
-
-// adresseMyMemory est une variable (et non une constante) pour pouvoir la remplacer dans un test.
-var adresseMyMemory = "https://api.mymemory.translated.net/get"
 
 // errQuota : l'API dit que la limite du jour est atteinte.
 var errQuota = errors.New("quota MyMemory atteint")
@@ -242,11 +240,16 @@ func travailleur() {
 				trad.basse = append(trad.basse, morceau)
 			}
 		}
-		sauvegarde := copieCache()
+		var sauvegarde map[string]string
+		if err == nil {
+			sauvegarde = maps.Clone(trad.cache) // copie : on écrit le fichier sans bloquer les pages
+		}
 		trad.mu.Unlock()
 
-		if err == nil {
-			ecrireTraductions(sauvegarde)
+		if sauvegarde != nil {
+			if err := ecrireJSON(fichierTraductions, sauvegarde); err != nil {
+				log.Println("traductions :", err)
+			}
 		}
 		time.Sleep(pauseEntreAppels)
 	}
@@ -254,15 +257,12 @@ func travailleur() {
 
 // prendreSansVerrou retire le prochain morceau de la file (celles de la fiche d'abord).
 func (tr *traducteur) prendreSansVerrou() (string, bool) {
-	if len(tr.haute) > 0 {
-		m := tr.haute[0]
-		tr.haute = tr.haute[1:]
-		return m, true
-	}
-	if len(tr.basse) > 0 {
-		m := tr.basse[0]
-		tr.basse = tr.basse[1:]
-		return m, true
+	for _, file := range []*[]string{&tr.haute, &tr.basse} {
+		if len(*file) > 0 {
+			m := (*file)[0]
+			*file = (*file)[1:]
+			return m, true
+		}
 	}
 	return "", false
 }
@@ -277,21 +277,6 @@ func appelerMyMemory(morceau string) (string, error) {
 	if mail := os.Getenv("MYMEMORY_EMAIL"); mail != "" {
 		v.Set("de", mail) // optionnel : multiplie la limite du jour par 10
 	}
-	rep, err := clientTraduction.Get(adresseMyMemory + "?" + v.Encode())
-	if err != nil {
-		return "", fmt.Errorf("appel MyMemory : %w", err)
-	}
-	defer rep.Body.Close()
-	if rep.StatusCode == http.StatusTooManyRequests {
-		return "", errQuota
-	}
-	if rep.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("MyMemory a répondu %d", rep.StatusCode)
-	}
-	corps, err := io.ReadAll(io.LimitReader(rep.Body, 1<<20))
-	if err != nil {
-		return "", fmt.Errorf("lecture MyMemory : %w", err)
-	}
 	var r struct {
 		ResponseData struct {
 			TranslatedText string `json:"translatedText"`
@@ -299,13 +284,17 @@ func appelerMyMemory(morceau string) (string, error) {
 		QuotaFinished  bool            `json:"quotaFinished"`
 		ResponseStatus json.RawMessage `json:"responseStatus"` // tantôt 200, tantôt "200"
 	}
-	if err := json.Unmarshal(corps, &r); err != nil {
-		return "", fmt.Errorf("réponse MyMemory illisible : %w", err)
+	err := getJSON(clientTraduction, adresseMyMemory+"?"+v.Encode(), &r)
+	if _, ok := estErreurHTTP(err, http.StatusTooManyRequests); ok {
+		return "", errQuota
+	}
+	if err != nil {
+		return "", fmt.Errorf("MyMemory : %w", err)
 	}
 	texte := strings.TrimSpace(html.UnescapeString(r.ResponseData.TranslatedText))
 	// Quand la limite du jour est atteinte, MyMemory répond parfois « 200 » avec un message d'avertissement
 	// À LA PLACE de la traduction : il ne faut surtout pas le garder comme si c'était une traduction.
-	if r.QuotaFinished || strings.Contains(strings.ToUpper(texte), "MYMEMORY WARNING") {
+	if r.QuotaFinished || estAvertissement(texte) {
 		return "", errQuota
 	}
 	if statut := strings.Trim(string(r.ResponseStatus), `" `); statut == "429" {
@@ -321,56 +310,26 @@ func appelerMyMemory(morceau string) (string, error) {
 
 // ---------- Le fichier donnees/traductions.json ----------
 
-var muFichier sync.Mutex
+// estAvertissement : MyMemory renvoie parfois un message d'erreur à la place de la traduction.
+func estAvertissement(texte string) bool {
+	return strings.Contains(strings.ToUpper(texte), "MYMEMORY WARNING")
+}
 
+// chargerTraductions relit les traductions déjà faites (le fichier est écrit par le travailleur).
 func chargerTraductions() {
-	octets, err := os.ReadFile(fichierTraductions)
-	if err != nil {
-		return // pas encore de fichier : normal au premier lancement
-	}
 	var lues map[string]string
-	if err := json.Unmarshal(octets, &lues); err != nil {
-		log.Println("traductions.json illisible, on repart de zéro :", err)
+	if err := lireJSON(fichierTraductions, &lues); err != nil {
+		if !os.IsNotExist(err) { // pas encore de fichier : normal au premier lancement
+			log.Println("traductions.json illisible, on repart de zéro :", err)
+		}
 		return
 	}
 	trad.mu.Lock()
 	for en, fr := range lues {
-		if !strings.Contains(strings.ToUpper(fr), "MYMEMORY WARNING") { // on ne reprend jamais un message d'erreur
+		if !estAvertissement(fr) { // on ne reprend jamais un message d'erreur
 			trad.cache[en] = fr
 		}
 	}
 	trad.mu.Unlock()
 	log.Println("traductions relues :", len(lues))
-}
-
-// copieCache : le mutex doit être pris par l'appelant.
-func copieCache() map[string]string {
-	c := make(map[string]string, len(trad.cache))
-	for k, v := range trad.cache {
-		c[k] = v
-	}
-	return c
-}
-
-// ecrireTraductions écrit dans un fichier temporaire puis le renomme : jamais de fichier à moitié écrit.
-func ecrireTraductions(c map[string]string) {
-	muFichier.Lock() // un seul travailleur écrit à la fois (même fichier temporaire)
-	defer muFichier.Unlock()
-	octets, err := json.MarshalIndent(c, "", " ")
-	if err != nil {
-		log.Println("traductions :", err)
-		return
-	}
-	if err := os.MkdirAll("donnees", 0o755); err != nil {
-		log.Println("traductions :", err)
-		return
-	}
-	tmp := fichierTraductions + ".tmp"
-	if err := os.WriteFile(tmp, octets, 0o644); err != nil {
-		log.Println("traductions :", err)
-		return
-	}
-	if err := os.Rename(tmp, fichierTraductions); err != nil {
-		log.Println("traductions :", err)
-	}
 }

@@ -12,12 +12,11 @@ package main
 // on les envoie UN par UN, avec une pause, et si Census demande de ralentir, on attend puis on réessaie.
 
 import (
-	"encoding/json"
-	"fmt"
+	"cmp"
 	"log"
+	"maps"
 	"net/http"
-	"os"
-	"sort"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
@@ -31,9 +30,8 @@ const (
 	essaisMax      = 3                      // nombre d'essais pour un même jeu
 	sauvegardeTous = 20                     // on sauvegarde dans le fichier tous les 20 jeux chargés
 
-	dossierDonnees  = "donnees"
-	fichierJoueurs  = "donnees/joueurs.json"
-	fichierAmorcage = "exemple/joueurs.json" // copie versionnée, lue si donnees/ n'existe pas encore
+	fichierJoueurs  = dossierDonnees + "/joueurs.json"
+	fichierAmorcage = "cache/joueurs.json" // copie versionnée, lue si donnees/ n'existe pas encore
 )
 
 var (
@@ -51,22 +49,15 @@ type sauvegardeJoueurs struct {
 
 // chargerSauvegardeJoueurs relit le fichier au démarrage (s'il existe).
 func chargerSauvegardeJoueurs() {
+	var s sauvegardeJoueurs
 	chemin := fichierJoueurs
-	data, err := os.ReadFile(chemin)
+	err := lireJSON(chemin, &s)
 	if err != nil { // pas de fichier (clone propre) : on lit la copie d'amorçage
 		chemin = fichierAmorcage
-		data, err = os.ReadFile(chemin)
-		if err != nil {
-			return // aucun des deux : le site se remplira au premier rafraîchissement
-		}
+		err = lireJSON(chemin, &s)
 	}
-	var s sauvegardeJoueurs
-	if err := json.Unmarshal(data, &s); err != nil {
-		log.Println("Joueurs : fichier de sauvegarde illisible :", err)
-		return
-	}
-	if len(s.Joueurs) == 0 {
-		return
+	if err != nil || len(s.Joueurs) == 0 {
+		return // aucun des deux : le site se remplira au premier rafraîchissement
 	}
 	joueursMu.Lock()
 	joueursParID = s.Joueurs
@@ -75,27 +66,12 @@ func chargerSauvegardeJoueurs() {
 	log.Println("Joueurs :", len(s.Joueurs), "jeux relus depuis", chemin)
 }
 
-// sauvegarderJoueurs écrit les données dans le fichier.
-// On écrit d'abord dans un fichier temporaire puis on le renomme : si on arrête le serveur
-// au mauvais moment, le fichier précédent n'est jamais à moitié écrit.
+// sauvegarderJoueurs écrit les données dans le fichier (voir ecrireJSON dans donnees.go).
 func sauvegarderJoueurs() {
 	joueursMu.Lock()
-	data, err := json.Marshal(sauvegardeJoueurs{Date: joueursDate, Joueurs: joueursParID})
+	s := sauvegardeJoueurs{Date: joueursDate, Joueurs: maps.Clone(joueursParID)}
 	joueursMu.Unlock()
-	if err != nil {
-		log.Println("Joueurs : sauvegarde impossible :", err)
-		return
-	}
-	if err := os.MkdirAll(dossierDonnees, 0o755); err != nil {
-		log.Println("Joueurs : sauvegarde impossible :", err)
-		return
-	}
-	tmp := fichierJoueurs + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
-		log.Println("Joueurs : sauvegarde impossible :", err)
-		return
-	}
-	if err := os.Rename(tmp, fichierJoueurs); err != nil {
+	if err := ecrireJSON(fichierJoueurs, s); err != nil {
 		log.Println("Joueurs : sauvegarde impossible :", err)
 	}
 }
@@ -103,28 +79,16 @@ func sauvegarderJoueurs() {
 // joueursDe fait UN appel à Census pour un jeu Steam.
 // Si Census répond 429, "attente" contient le temps qu'il demande d'attendre (sinon 0).
 func joueursDe(steamID int) (joueurs int, attente time.Duration, err error) {
-	resp, err := client.Get(urlCensusJeu + strconv.Itoa(steamID))
-	if err != nil {
-		return 0, 0, fmt.Errorf("appel impossible : %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode == http.StatusTooManyRequests {
-		attente = 3 * time.Second
-		if s, e := strconv.Atoi(resp.Header.Get("Retry-After")); e == nil && s > 0 {
-			attente = min(time.Duration(s)*time.Second, attenteMax)
-		}
-		return 0, attente, fmt.Errorf("l'API a répondu 429")
-	}
-	if resp.StatusCode != http.StatusOK {
-		return 0, 0, fmt.Errorf("l'API a répondu %d", resp.StatusCode)
-	}
-
 	var rep reponseJeu
-	if err := json.NewDecoder(resp.Body).Decode(&rep); err != nil {
-		return 0, 0, fmt.Errorf("JSON illisible : %w", err)
+	err = getJSON(client, urlCensusJeu+strconv.Itoa(steamID), &rep)
+	if e, ok := estErreurHTTP(err, http.StatusTooManyRequests); ok {
+		attente = 3 * time.Second
+		if e.Attente > 0 {
+			attente = min(e.Attente, attenteMax)
+		}
+		return 0, attente, err
 	}
-	return rep.CCU.Latest, 0, nil
+	return rep.CCU.Latest, 0, err
 }
 
 // aCharger : un jeu à interroger, avec de quoi savoir s'il est connu.
@@ -154,29 +118,19 @@ func rafraichirJoueurs() {
 		return
 	}
 
-	// Fortnite n'est pas sur Steam : son nombre de joueurs vient d'Epic Games (fortnite.go).
-	for _, j := range jeux {
-		if estFortnite(j.Title) {
-			if d, ok := FortnitePourJeu(); ok && d.Census != nil {
-				joueursMu.Lock()
-				joueursParID[j.ID] = d.Census.Current
-				joueursMu.Unlock()
-			}
-			break
-		}
-	}
-
 	// La liste des jeux Steam, du plus connu au moins connu.
 	liste := []aCharger{}
 	for _, j := range jeux {
 		if estFortnite(j.Title) {
-			continue // pas de Steam pour Fortnite : déjà traité juste au-dessus
-		}
-		if e, ok := index[normaliser(j.Title)]; ok {
+			// Fortnite n'est pas sur Steam : son nombre de joueurs vient d'Epic Games (fortnite.go).
+			if d, ok := FortnitePourJeu(); ok {
+				publierJoueurs(j.ID, d.Census.Current)
+			}
+		} else if e, ok := index[normaliser(j.Title)]; ok {
 			liste = append(liste, aCharger{idJeu: j.ID, steamID: e.AppID, avis: e.Avis})
 		}
 	}
-	sort.SliceStable(liste, func(a, b int) bool { return liste[a].avis > liste[b].avis })
+	slices.SortStableFunc(liste, func(a, b aCharger) int { return cmp.Compare(b.avis, a.avis) })
 
 	debut := time.Now()
 	pause := pauseDepart
@@ -190,10 +144,7 @@ func rafraichirJoueurs() {
 			n, attente, err := joueursDe(jeu.steamID)
 			switch {
 			case err == nil:
-				// On publie tout de suite : les visiteurs voient ce jeu sans attendre la fin.
-				joueursMu.Lock()
-				joueursParID[jeu.idJeu] = n
-				joueursMu.Unlock()
+				publierJoueurs(jeu.idJeu, n) // les visiteurs voient ce jeu sans attendre la fin
 				reussi = true
 			case attente > 0: // 429 : Census demande de ralentir
 				if !prevenu {
@@ -224,6 +175,13 @@ func rafraichirJoueurs() {
 	log.Printf("Joueurs : %d jeux sur %d chargés (%d échec(s)) en %s", charges, len(liste), echecs, time.Since(debut).Round(time.Second))
 }
 
+// publierJoueurs enregistre le nombre de joueurs d'un jeu (visible tout de suite par les pages).
+func publierJoueurs(idJeu, n int) {
+	joueursMu.Lock()
+	joueursParID[idJeu] = n
+	joueursMu.Unlock()
+}
+
 // lancerRafraichissementJoueurs démarre un rafraîchissement en arrière-plan.
 // Ne fait rien si les données sont récentes ou si un rafraîchissement est déjà en cours.
 func lancerRafraichissementJoueurs() {
@@ -246,8 +204,7 @@ func CollectionAvecJoueurs() ([]Jeu, bool, error) {
 
 	lancerRafraichissementJoueurs() // sans effet si les données sont récentes
 
-	copie := make([]Jeu, len(jeux)) // on ne touche jamais au cache de Collection()
-	copy(copie, jeux)
+	copie := slices.Clone(jeux) // on ne touche jamais au cache de Collection()
 
 	joueursMu.Lock()
 	defer joueursMu.Unlock()

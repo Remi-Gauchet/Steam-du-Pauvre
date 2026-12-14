@@ -1,9 +1,11 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
+	"maps"
 	"net/url"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -80,70 +82,48 @@ func lireCriteres(q url.Values) (Criteres, bool) {
 	return c, true
 }
 
-// correspond dit si un jeu passe la recherche ET tous les filtres.
-func correspond(j Jeu, c Criteres) bool {
-	if c.Q != "" {
-		q := strings.ToLower(c.Q)
-		if !strings.Contains(strings.ToLower(j.Title), q) &&
-			!strings.Contains(strings.ToLower(j.ShortDescription), q) {
-			return false
-		}
-	}
-	if c.Genre != "" && j.Genre != c.Genre {
-		return false
-	}
-	if c.Platform != "" && !strings.Contains(j.Platform, c.Platform) {
-		return false
-	}
-	// dates AAAA-MM-JJ : comparables comme du texte
-	if c.Year != 0 && j.ReleaseDate < fmt.Sprintf("%04d-01-01", c.Year) {
-		return false
-	}
-	return true
-}
-
-// filtrer retourne une NOUVELLE liste : le cache n'est jamais modifié.
+// filtrer retourne une NOUVELLE liste avec les jeux qui passent la recherche ET tous les filtres :
+// le cache n'est jamais modifié.
 func filtrer(liste []Jeu, c Criteres) []Jeu {
+	q := strings.ToLower(c.Q)
+	dateMin := ""
+	if c.Year != 0 {
+		dateMin = fmt.Sprintf("%04d-01-01", c.Year) // dates AAAA-MM-JJ : comparables comme du texte
+	}
+
 	resultat := []Jeu{}
 	for _, j := range liste {
-		if correspond(j, c) {
+		switch {
+		case q != "" && !strings.Contains(strings.ToLower(j.Title), q) &&
+			!strings.Contains(strings.ToLower(j.ShortDescription), q):
+		case c.Genre != "" && j.Genre != c.Genre:
+		case c.Platform != "" && !strings.Contains(j.Platform, c.Platform):
+		case j.ReleaseDate < dateMin:
+		default: // aucune condition éliminatoire : le jeu est gardé
 			resultat = append(resultat, j)
 		}
 	}
 	return resultat
 }
 
-// trier range la liste : "date" = plus récents d'abord, "ancien" = plus anciens d'abord, sinon ordre alphabétique.
+// trier range la liste : "date" = plus récents d'abord, "ancien" = plus anciens d'abord,
+// "joueurs" = plus joués d'abord. À égalité (et pour "nom"), ordre alphabétique.
 func trier(liste []Jeu, tri string) {
-	titre := func(j Jeu) string { return strings.ToLower(j.Title) }
-
-	switch tri {
-	case "ancien":
-		sort.SliceStable(liste, func(i, j int) bool {
-			if liste[i].ReleaseDate != liste[j].ReleaseDate {
-				return liste[i].ReleaseDate < liste[j].ReleaseDate
-			}
-			return titre(liste[i]) < titre(liste[j])
-		})
-	case "date":
-		sort.SliceStable(liste, func(i, j int) bool {
-			if liste[i].ReleaseDate != liste[j].ReleaseDate {
-				return liste[i].ReleaseDate > liste[j].ReleaseDate
-			}
-			return titre(liste[i]) < titre(liste[j])
-		})
-	case "joueurs":
-		sort.SliceStable(liste, func(i, j int) bool {
-			if liste[i].Players != liste[j].Players {
-				return liste[i].Players > liste[j].Players
-			}
-			return titre(liste[i]) < titre(liste[j])
-		})
-	default:
-		sort.SliceStable(liste, func(i, j int) bool {
-			return titre(liste[i]) < titre(liste[j])
-		})
-	}
+	slices.SortStableFunc(liste, func(a, b Jeu) int {
+		var c int
+		switch tri {
+		case "date":
+			c = cmp.Compare(b.ReleaseDate, a.ReleaseDate)
+		case "ancien":
+			c = cmp.Compare(a.ReleaseDate, b.ReleaseDate)
+		case "joueurs":
+			c = cmp.Compare(b.Players, a.Players)
+		}
+		if c != 0 {
+			return c
+		}
+		return cmp.Compare(strings.ToLower(a.Title), strings.ToLower(b.Title))
+	})
 }
 
 // paginer découpe la liste en pages et construit les liens précédent/suivant.
@@ -160,10 +140,7 @@ func paginer(liste []Jeu, c Criteres, q url.Values) Resultat {
 	r := Resultat{Games: liste[debut:fin], Page: numero, TotalPages: nbPages, Total: total}
 
 	lien := func(n int) string {
-		v := url.Values{}
-		for cle, val := range q { // on garde la recherche, les filtres et le tri
-			v[cle] = val
-		}
+		v := maps.Clone(q) // on garde la recherche, les filtres et le tri
 		v.Set("page", strconv.Itoa(n))
 		return "/catalogue?" + v.Encode()
 	}
@@ -176,33 +153,19 @@ func paginer(liste []Jeu, c Criteres, q url.Values) Resultat {
 	return r
 }
 
-// distincts liste les valeurs différentes d'un champ (pour les menus déroulants).
+// distincts liste chaque valeur d'un champ une seule fois, triée (pour les menus déroulants).
+// Les combinaisons comme "PC (Windows), Web Browser" sont séparées en deux valeurs.
 func distincts(jeux []Jeu, champ func(Jeu) string) []string {
 	vus := map[string]bool{}
-	liste := []string{}
 	for _, j := range jeux {
-		if v := champ(j); v != "" && !vus[v] {
-			vus[v] = true
-			liste = append(liste, v)
-		}
-	}
-	sort.Strings(liste)
-	return liste
-}
-
-// plateformes liste chaque plateforme une seule fois, en séparant les combinaisons.
-func plateformes(jeux []Jeu) []string {
-	vus := map[string]bool{}
-	liste := []string{}
-	for _, j := range jeux {
-		for _, p := range strings.Split(j.Platform, ",") {
-			p = strings.TrimSpace(p)
-			if p != "" && !vus[p] {
-				vus[p] = true
-				liste = append(liste, p)
+		for _, v := range strings.Split(champ(j), ",") {
+			if v = strings.TrimSpace(v); v != "" {
+				vus[v] = true
 			}
 		}
 	}
-	sort.Strings(liste)
-	return liste
+	return slices.Sorted(maps.Keys(vus))
 }
+
+func genres(j Jeu) string      { return j.Genre }
+func plateformes(j Jeu) string { return j.Platform }

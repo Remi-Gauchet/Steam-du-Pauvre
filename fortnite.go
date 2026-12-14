@@ -12,16 +12,10 @@ package main
 // simplement sans les blocs "joueurs". Aucune erreur n'est montrée au visiteur.
 
 import (
-	"encoding/json"
 	"errors"
-	"fmt"
-	"io"
-	"log"
 	"math"
-	"net/http"
 	"net/url"
-	"sort"
-	"sync"
+	"slices"
 	"time"
 )
 
@@ -38,16 +32,16 @@ const (
 	plateformesFortnite = "PC, PlayStation, Xbox, Nintendo Switch, mobile"
 )
 
-// estFortnite dit si le jeu FreeToGame est Fortnite (on compare le titre "normalisé", voir census.go).
+// Deux caches séparés : si l'historique tombe en panne, le nombre de joueurs connectés reste affiché
+// (et l'historique est réessayé tout seul, sans attendre l'expiration de l'autre).
+var (
+	memoireFortniteConnectes = nouvelleMemoire[int, pointJour]("Fortnite (joueurs connectés)", dureeCache, dureeEchec)
+	memoireFortniteJours     = nouvelleMemoire[int, []pointJour]("Fortnite (historique)", dureeCache, dureeEchec)
+)
+
+// estFortnite dit si le jeu FreeToGame est Fortnite (on compare le titre "normalisé", voir census_index.go).
 func estFortnite(titre string) bool {
 	return normaliser(titre) == "fortnite"
-}
-
-// pointFortnite : une ligne de la réponse de l'API (une tranche de temps et son pic de joueurs).
-// Pour la tranche en cours, l'API envoie "value": null, que Go lit comme 0.
-type pointFortnite struct {
-	Timestamp string  `json:"timestamp"`
-	Value     float64 `json:"value"`
 }
 
 // serieFortnite appelle UNE route de l'API et retourne les points rangés du plus ancien au plus récent.
@@ -60,51 +54,57 @@ func serieFortnite(adresse string, depuis, jusqua time.Time) ([]pointJour, error
 		adresse += "?" + v.Encode()
 	}
 
-	resp, err := client.Get(adresse)
-	if err != nil {
-		return nil, fmt.Errorf("appel impossible : %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("l'API a répondu %d", resp.StatusCode)
-	}
-
+	// Pour la tranche en cours, l'API envoie "value": null, que Go lit comme 0.
 	var reponse struct {
-		Intervals []pointFortnite `json:"intervals"`
+		Intervals []struct {
+			Timestamp string  `json:"timestamp"`
+			Value     float64 `json:"value"`
+		} `json:"intervals"`
 	}
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 2<<20)).Decode(&reponse); err != nil { // 2 Mo maximum
-		return nil, fmt.Errorf("JSON illisible : %w", err)
+	if err := getJSON(client, adresse, &reponse); err != nil {
+		return nil, err
 	}
 
 	points := make([]pointJour, 0, len(reponse.Intervals))
 	for _, p := range reponse.Intervals {
-		t, err := time.Parse(time.RFC3339, p.Timestamp)
-		if err != nil {
-			continue // une ligne inattendue : on l'ignore
+		if t, err := time.Parse(time.RFC3339, p.Timestamp); err == nil { // une ligne inattendue est ignorée
+			points = append(points, pointJour{Date: t, Joueurs: p.Value})
 		}
-		points = append(points, pointJour{Date: t, Joueurs: p.Value})
 	}
 	if len(points) == 0 {
 		return nil, errors.New("aucune donnée de joueurs dans la réponse")
 	}
-	sort.Slice(points, func(a, b int) bool { return points[a].Date.Before(points[b].Date) })
+	trierPoints(points)
 	return points, nil
 }
 
-// ---------- Ce que main.go et joueurs.go appellent ----------
-
-type fortniteEnCache struct {
-	donnees DonneesCensus
-	ok      bool
-	date    time.Time
+// derniersConnectes : la dernière tranche de 10 minutes qui contient des joueurs
+// (celle en cours n'est pas terminée : l'API la renvoie à null).
+func derniersConnectes() (pointJour, error) {
+	recents, err := serieFortnite(urlFortniteMinute, time.Time{}, time.Time{})
+	if err != nil {
+		return pointJour{}, err
+	}
+	for i := len(recents) - 1; i >= 0; i-- {
+		if recents[i].Joueurs > 0 {
+			return recents[i], nil
+		}
+	}
+	return recents[len(recents)-1], nil
 }
 
-var (
-	fortniteMu    sync.Mutex
-	fortniteCache fortniteEnCache
-	fortniteEchec time.Time // dernier échec complet : on attend avant de réessayer
-)
+// joursTermines : le pic de chaque jour, sur 7 jours. La journée en cours n'est pas finie :
+// son pic serait trop bas et fausserait "le jour le moins joué". On ne garde que les journées terminées.
+func joursTermines() ([]pointJour, error) {
+	maintenant := time.Now()
+	jours, err := serieFortnite(urlFortniteJour, maintenant.AddDate(0, 0, -joursFortnite), maintenant)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(jours, func(p pointJour) bool {
+		return p.Date.Add(24 * time.Hour).After(maintenant)
+	}), nil
+}
 
 // FortnitePourJeu retourne les joueurs de Fortnite sous la même forme que CensusPourJeu :
 // la fiche n'a donc pas besoin de savoir d'où viennent les chiffres.
@@ -114,73 +114,26 @@ var (
 //
 // Le booléen vaut false si on n'a rien à afficher (API en panne...) : ce n'est pas une erreur.
 func FortnitePourJeu() (DonneesCensus, bool) {
-	fortniteMu.Lock()
-	defer fortniteMu.Unlock()
-
-	if fortniteCache.ok && time.Since(fortniteCache.date) < dureeCache {
-		return fortniteCache.donnees, true
-	}
-	// Échec récent : on ne bloque pas chaque visiteur 5 secondes de plus.
-	if !fortniteEchec.IsZero() && time.Since(fortniteEchec) < dureeEchec {
-		return fortniteCache.donnees, fortniteCache.ok // anciennes données si on en a, sinon rien
-	}
-
-	maintenant := time.Now()
-
-	// 1. Joueurs connectés : la dernière tranche de 10 minutes qui contient des joueurs
-	// (celle en cours n'est pas terminée : l'API la renvoie à null).
-	recents, err := serieFortnite(urlFortniteMinute, time.Time{}, time.Time{})
+	dernier, err := memoireFortniteConnectes.obtenir(0, derniersConnectes)
 	if err != nil {
-		log.Println("Fortnite (joueurs connectés) :", err)
-		fortniteEchec = time.Now()
-		return fortniteCache.donnees, fortniteCache.ok
+		return DonneesCensus{}, false
 	}
-	dernier := recents[len(recents)-1]
-	for i := len(recents) - 1; i >= 0; i-- {
-		if recents[i].Joueurs > 0 {
-			dernier = recents[i]
-			break
-		}
-	}
-
-	var d DonneesCensus
-	d.Census = &Census{
-		Current: int(math.Round(dernier.Joueurs)),
-		Date:    dernier.Date.Local().Format("02/01 15:04"),
-		Note:    "Toutes plateformes confondues",
+	d := DonneesCensus{
+		Census: &Census{
+			Current: int(math.Round(dernier.Joueurs)),
+			Date:    dernier.Date.Local().Format("02/01 15:04"),
+			Note:    "Toutes plateformes confondues",
+		},
+		TitreCourbe: "Pic de joueurs par jour",
 	}
 
-	// 2. Le pic de la veille et le graphique : un 2e appel. S'il échoue,
-	// on garde quand même le nombre de joueurs connectés.
-	historiqueOK := true
-	jours, err := serieFortnite(urlFortniteJour, maintenant.AddDate(0, 0, -joursFortnite), maintenant)
-	if err != nil {
-		log.Println("Fortnite (historique) :", err)
-		historiqueOK = false
-	} else {
-		// La journée en cours n'est pas finie : son pic serait trop bas et fausserait
-		// "le jour le moins joué". On ne garde que les journées terminées.
-		complets := make([]pointJour, 0, len(jours))
-		for _, p := range jours {
-			if !p.Date.Add(24 * time.Hour).After(maintenant) {
-				complets = append(complets, p)
-			}
-		}
-		if len(complets) > 0 {
-			veille := complets[len(complets)-1]
-			d.Census.Peak = int(math.Round(veille.Joueurs))
-			d.Census.LibellePic = "Pic de la veille" // le gabarit le traduit
-			d.Census.DatePic = veille.Date.Format("02/01")
-		}
-		d.ChartSVG, d.Plus, d.Moins = courbeJours(complets)
+	// Le pic de la veille et le graphique : s'ils manquent, on garde quand même les joueurs connectés.
+	if jours, err := memoireFortniteJours.obtenir(0, joursTermines); err == nil && len(jours) > 0 {
+		veille := jours[len(jours)-1]
+		d.Census.Peak = int(math.Round(veille.Joueurs))
+		d.Census.LibellePic = "Pic de la veille" // le gabarit le traduit
+		d.Census.DatePic = veille.Date.Format("02/01")
+		d.ChartSVG, d.Plus, d.Moins = courbeJours(jours)
 	}
-
-	fortniteEchec = time.Time{}
-	date := time.Now()
-	if !historiqueOK {
-		// Données incomplètes : on ne les garde qu'une minute, pour que le graphique revienne vite.
-		date = date.Add(-dureeCache + time.Minute)
-	}
-	fortniteCache = fortniteEnCache{donnees: d, ok: true, date: date}
 	return d, true
 }

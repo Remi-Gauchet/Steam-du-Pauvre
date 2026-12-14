@@ -14,10 +14,10 @@ import (
 
 // Base : les trois champs que TOUTES les pages doivent envoyer (utilisés par layout.html).
 type Base struct {
-	Titre string // titre de l'onglet
-	Nav   string // "accueil", "catalogue", "favoris", "apropos", "FAQ" : surligne le menu
-	Query string // texte de la recherche (vide si aucune)
-	Theme string // "light", "dark" ou "" (= on suit l'appareil) : lu dans le cookie, voir themeDe
+	Titre  string // titre de l'onglet
+	Nav    string // "accueil", "catalogue", "favoris", "apropos", "FAQ" : surligne le menu
+	Query  string // texte de la recherche (vide si aucune)
+	Theme  string // "light", "dark" ou "" (= on suit l'appareil) : lu dans le cookie, voir themeDe
 	Langue string // "fr" ou "en" : lu dans l'adresse (?lang=) ou le cookie, voir langueDe (langue.go)
 
 	AvecCensus   bool // true quand la 2e API (The Game Census) est utilisée : ajoute sa source au pied de page
@@ -28,10 +28,9 @@ type pageIndex struct {
 	Base
 	TotalGames, TotalGenres int
 	TopGenre                string
-	Nouveautes              []Jeu         // les jeux les plus récents (6 par exemple)
-	Populaires              []Jeu         // les jeux les plus joués (vide tant que les joueurs ne sont pas chargés)
-	Genres                  []string      // pour les boutons de genre
-	GraphSVG                template.HTML // graphique SVG calculé par le serveur (vide = pas de graphique)
+	Nouveautes              []Jeu    // les jeux les plus récents (6 par exemple)
+	Populaires              []Jeu    // les jeux les plus joués (vide tant que les joueurs ne sont pas chargés)
+	Genres                  []string // pour les boutons de genre
 }
 
 type pageCatalogue struct {
@@ -47,17 +46,12 @@ type pageCatalogue struct {
 
 type pageFiche struct {
 	Base
-	Game         Jeu
-	Detail       *JeuDetail    // nil si la route /api/game?id= a échoué : la fiche garde la description courte
-	Census       *Census       // nil si le jeu n'est pas sur Steam ou si The Game Census ne répond pas
-	ChartSVG     template.HTML // courbe des joueurs jour par jour, vide si pas de données
-	Plus         *Extreme      // jour le plus joué (nil si pas de courbe)
-	Moins        *Extreme      // jour le moins joué (nil si pas de courbe)
-	CensusAbsent bool          // true si le jeu n'est pas référencé par The Game Census (affiche une petite note)
-	EstFavori    bool          // true si le jeu est dans la liste de favoris : le cœur est alors rouge
-	LienBouton   string        // adresse du bouton du bas (Steam ou FreeToGame)
-	LibelleLien  string        // texte du bouton
-	TitreCourbe  string        // titre du graphique ("" = titre habituel de The Game Census)
+	DonneesCensus // joueurs, courbe, extrêmes, titre de la courbe, Absent (voir census.go)
+	Game          Jeu
+	Detail        *JeuDetail // nil si la route /api/game?id= a échoué : la fiche garde la description courte
+	EstFavori     bool       // true si le jeu est dans la liste de favoris : le cœur est alors rouge
+	LienBouton    string     // adresse du bouton du bas (Steam, Epic Games ou FreeToGame)
+	LibelleLien   string     // texte du bouton
 }
 
 // Census : le nombre de joueurs d'un jeu (2e API : The Game Census).
@@ -82,12 +76,6 @@ type pageErreur struct {
 	Message string
 }
 
-// JeuDetail : la réponse de https://www.freetogame.com/api/game?id=...
-// Seule la description longue est affichée sur la fiche : on ne décode que ce champ.
-type JeuDetail struct {
-	Description string `json:"description"`
-}
-
 // render lit les gabarits à chaque appel (pratique : on modifie le HTML, on rafraîchit la page).
 func render(w http.ResponseWriter, code int, nom string, data any) {
 	// La langue de la page : toutes nos pages contiennent Base, qui a la méthode Lang().
@@ -106,7 +94,7 @@ func render(w http.ResponseWriter, code int, nom string, data any) {
 		"tg": func(s string) string { return tg(lang, s) },
 		"tp": func(s string) string { return tp(lang, s) },
 		// description d'une fiche (traduite en priorité) et d'une carte (en second)
-		"tdesc": func(s string) string { return descriptionTraduite(lang, s, true, &attente) },
+		"tdesc":  func(s string) string { return descriptionTraduite(lang, s, true, &attente) },
 		"tcarte": func(s string) string { return descriptionTraduite(lang, s, false, &attente) },
 		// petite phrase sous la description : « Traduit automatiquement » ou « texte original »
 		"notedesc": func(s string) string { return noteDescription(lang, s) },
@@ -135,19 +123,23 @@ func render(w http.ResponseWriter, code int, nom string, data any) {
 	_, _ = buf.WriteTo(w)
 }
 
+// base remplit les champs communs à toutes les pages (thème et langue lus dans les cookies).
+func base(r *http.Request, titre, nav string) Base {
+	return Base{Titre: titre, Nav: nav, Theme: themeDe(r), Langue: langueDe(r)}
+}
+
 // erreur affiche la page "GAME OVER" avec le bon code HTTP (400, 404, 502...).
 func erreur(w http.ResponseWriter, r *http.Request, code int, message string) {
-	render(w, code, "erreur.html", pageErreur{Base: Base{Titre: "Erreur", Theme: themeDe(r), Langue: langueDe(r)}, Code: code, Message: message})
+	render(w, code, "erreur.html", pageErreur{Base: base(r, "Erreur", ""), Code: code, Message: message})
 }
 
 // themeDe lit le thème choisi par le visiteur dans le cookie "theme".
 // Retourne "" si le visiteur n'a rien choisi : la page suit alors le réglage de son appareil.
 func themeDe(r *http.Request) string {
-	c, err := r.Cookie("theme")
-	if err != nil || (c.Value != "light" && c.Value != "dark") {
-		return ""
+	if c, err := r.Cookie("theme"); err == nil && (c.Value == "light" || c.Value == "dark") {
+		return c.Value
 	}
-	return c.Value
+	return ""
 }
 
 // handleTheme : /theme?mode=light ou /theme?mode=dark
@@ -159,15 +151,28 @@ func handleTheme(w http.ResponseWriter, r *http.Request) {
 		erreur(w, r, http.StatusBadRequest, "Thème invalide.")
 		return
 	}
-	log.Println("thème choisi :", mode)
+	poserCookie(w, "theme", mode)
+	http.Redirect(w, r, pagePrecedente(r), http.StatusSeeOther)
+}
+
+// poserCookie retient un choix du visiteur (thème ou langue) pendant un an.
+func poserCookie(w http.ResponseWriter, nom, valeur string) {
 	http.SetCookie(w, &http.Cookie{
-		Name: "theme", Value: mode, Path: "/",
+		Name: nom, Value: valeur, Path: "/",
 		MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode,
 	})
-	retour := "/"
-	// on ne revient que sur une page de NOTRE site (évite de rediriger vers un site extérieur)
-	if u, err := url.Parse(r.Referer()); err == nil && u.Host == r.Host && strings.HasPrefix(u.Path, "/") {
-		retour = u.RequestURI()
+}
+
+// pagePrecedente : la page d'où vient le visiteur, pour l'y renvoyer après un clic sur un bouton.
+// On ne revient que sur une page de NOTRE site (jamais vers un site extérieur), sinon sur l'accueil.
+// On retire ?lang= de l'adresse : sinon l'ancienne langue l'emporterait sur le nouveau choix.
+func pagePrecedente(r *http.Request) string {
+	u, err := url.Parse(r.Referer())
+	if err != nil || u.Host != r.Host || !strings.HasPrefix(u.Path, "/") {
+		return "/"
 	}
-	http.Redirect(w, r, retour, http.StatusSeeOther)
+	q := u.Query()
+	q.Del("lang")
+	u.RawQuery = q.Encode()
+	return u.RequestURI()
 }
