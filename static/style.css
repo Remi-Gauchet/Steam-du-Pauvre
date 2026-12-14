@@ -99,7 +99,6 @@ main::before{content:"";position:fixed;inset:0;z-index:-1;opacity:.07;pointer-ev
   font:2rem/1.2 var(--titre);color:var(--texte);text-shadow:4px 4px 0 var(--rose)}
 .logo b{font-weight:400;color:var(--jaune)}
 .logo svg{width:88px;height:64px;shape-rendering:crispEdges;fill:var(--vert);filter:drop-shadow(4px 4px 0 var(--rose))}
-.logo img{display:block;height:clamp(70px,9vw,130px);width:auto;margin:-.5rem 0}
 .menu{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem 1.5rem;list-style:none;margin:1.25rem 0 0;padding:0;font:.65rem var(--titre)}
 .menu a{color:var(--texte);text-decoration:none;padding:.4rem .2rem;border-bottom:4px solid transparent}
 .menu a:hover,.menu a[aria-current="page"]{color:var(--jaune);border-color:var(--jaune)}
@@ -196,7 +195,6 @@ input:focus,select:focus{border-color:var(--lien)}
 
 @media (max-width:760px){
   .hero,.fiche-tete{grid-template-columns:1fr}
-  .logo img{height:52px}
 }
 
 /* ----- Bouton thème clair / sombre : deux liens, un seul visible ----- */
@@ -310,7 +308,8 @@ input:focus,select:focus{border-color:var(--lien)}
   padding:1.25rem 20rem 1.5rem 4.5rem;
 }
 .logo{grid-area:logo;display:block}
-.logo img{display:block;width:clamp(200px,30vw,480px);height:auto;aspect-ratio:2.1/1;object-fit:cover}
+.logo{position:relative;z-index:100}
+.logo img{display:block;width:clamp(200px,30vw,480px);height:auto;aspect-ratio:2.1/1;object-fit:cover;image-rendering:auto}
 .entete nav{grid-area:menu;align-self:end}
 .entete .menu{margin:0}
 .entete .recherche-rapide{grid-area:recherche;align-self:start;width:100%;margin:1rem auto 0}
