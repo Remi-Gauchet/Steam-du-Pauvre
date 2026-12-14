@@ -10,13 +10,10 @@ package main
 // aucune erreur au visiteur. La fiche du jeu s'affiche, simplement sans les blocs "joueurs".
 
 import (
-	"encoding/json"
-	"fmt"
+	"errors"
 	"html/template"
 	"log"
-	"net/http"
 	"strconv"
-	"sync"
 	"time"
 )
 
@@ -24,8 +21,6 @@ const (
 	urlCensusJeu = "https://thegamecensus.com/v1/game/"
 	urlCensusCCU = "https://thegamecensus.com/v1/ccu/"
 )
-
-// ---------- 1. Les données d'un jeu ----------
 
 // reponseJeu : ce qu'on lit dans https://thegamecensus.com/v1/game/{id}
 type reponseJeu struct {
@@ -46,92 +41,62 @@ type reponseCCU struct {
 	Series []jourCCU `json:"series"`
 }
 
-// getJSON appelle une adresse et range la réponse JSON dans dest.
-func getJSON(adresse string, dest any) error {
-	resp, err := client.Get(adresse)
-	if err != nil {
-		return fmt.Errorf("appel impossible : %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("l'API a répondu %d", resp.StatusCode)
-	}
-	if err := json.NewDecoder(resp.Body).Decode(dest); err != nil {
-		return fmt.Errorf("JSON illisible : %w", err)
-	}
-	return nil
-}
-
-// ---------- 2. Ce que main.go appelle ----------
-
-// DonneesCensus : tout ce que la fiche d'un jeu peut recevoir de The Game Census.
+// DonneesCensus : tout ce que la fiche d'un jeu peut recevoir sur ses joueurs
+// (de The Game Census, ou de la Fortnite Data API pour Fortnite). La fiche l'intègre telle quelle.
 type DonneesCensus struct {
-	Census   *Census       // nil si pas de nombre de joueurs
-	ChartSVG template.HTML // vide si pas assez d'historique
-	Plus     *Extreme      // jour le plus joué (nil si pas de courbe)
-	Moins    *Extreme      // jour le moins joué (nil si pas de courbe)
-	Absent   bool          // true seulement si le jeu n'est pas référencé par The Game Census
+	Census      *Census       // nil si pas de nombre de joueurs
+	ChartSVG    template.HTML // vide si pas assez d'historique
+	Plus        *Extreme      // jour le plus joué (nil si pas de courbe)
+	Moins       *Extreme      // jour le moins joué (nil si pas de courbe)
+	TitreCourbe string        // titre du graphique ("" = titre habituel de The Game Census)
+	Absent      bool          // true seulement si le jeu n'est pas référencé par The Game Census
 }
 
-type censusEnCache struct {
-	donnees DonneesCensus
-	date    time.Time
-}
-
-var (
-	censusMu    sync.Mutex
-	censusCache = map[int]censusEnCache{} // clé = identifiant Census du jeu
-)
+// clé = identifiant Census (Steam) du jeu
+var memoireCensus = nouvelleMemoire[int, DonneesCensus]("Census (jeu)", dureeCache, dureeEchec)
 
 // CensusPourJeu cherche le jeu sur The Game Census à partir de son titre FreeToGame.
 // Le booléen vaut false si on n'a rien à afficher (jeu absent, API en panne...) : ce n'est pas une erreur.
 // Absent distingue le cas "jeu inconnu de Census" (on l'explique au visiteur) d'une simple panne (on reste discret).
 func CensusPourJeu(titre string) (DonneesCensus, bool) {
-	index, err := IndexCensus()
+	entree, trouve, err := entreeCensus(titre)
 	if err != nil {
 		return DonneesCensus{}, false
 	}
-	entree, trouve := index[normaliser(titre)]
 	if !trouve {
 		return DonneesCensus{Absent: true}, false // jeu pas référencé sur The Game Census (ex : jeu hors Steam)
 	}
+	d, err := memoireCensus.obtenir(entree.AppID, func() (DonneesCensus, error) {
+		return chargerCensus(strconv.Itoa(entree.AppID))
+	})
+	return d, err == nil
+}
 
-	censusMu.Lock()
-	defer censusMu.Unlock()
-
-	if e, ok := censusCache[entree.AppID]; ok && time.Since(e.date) < dureeCache {
-		return e.donnees, true
-	}
-
-	id := strconv.Itoa(entree.AppID)
-
+// chargerCensus fait les deux appels à The Game Census pour un jeu.
+func chargerCensus(id string) (DonneesCensus, error) {
 	var jeu reponseJeu
-	if err := getJSON(urlCensusJeu+id, &jeu); err != nil {
-		log.Println("Census (jeu", id, ") :", err)
-		return DonneesCensus{}, false
+	if err := getJSON(client, urlCensusJeu+id, &jeu); err != nil {
+		return DonneesCensus{}, err
 	}
 
 	var d DonneesCensus
 	if jeu.CCU.Latest > 0 || jeu.CCU.Peak30d > 0 {
-		c := &Census{Current: jeu.CCU.Latest, Peak: jeu.CCU.Peak30d}
+		d.Census = &Census{Current: jeu.CCU.Latest, Peak: jeu.CCU.Peak30d}
 		if t, err := time.Parse(time.RFC3339, jeu.CCU.LatestAt); err == nil {
-			c.Date = t.Format("02/01")
+			d.Census.Date = t.Format("02/01")
 		}
-		d.Census = c
 	}
 
 	// L'historique est un 2e appel : s'il échoue, on garde quand même le nombre de joueurs.
 	var historique reponseCCU
-	if err := getJSON(urlCensusCCU+id, &historique); err != nil {
+	if err := getJSON(client, urlCensusCCU+id, &historique); err != nil {
 		log.Println("Census (historique", id, ") :", err)
 	} else {
 		d.ChartSVG, d.Plus, d.Moins = courbeJours(preparerPoints(historique.Series))
 	}
 
 	if d.Census == nil && d.ChartSVG == "" {
-		return DonneesCensus{}, false
+		return DonneesCensus{}, errors.New("aucune donnée de joueurs")
 	}
-	censusCache[entree.AppID] = censusEnCache{donnees: d, date: time.Now()}
-	return d, true
+	return d, nil
 }

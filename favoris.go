@@ -7,11 +7,10 @@ package main
 // Tout est fait en Go, sans JavaScript : le cœur est un bouton de formulaire (POST /favori).
 
 import (
-	"encoding/json"
 	"log"
+	"maps"
 	"net/http"
-	"os"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -26,14 +25,9 @@ var (
 
 // chargerFavoris relit le fichier au démarrage (s'il existe).
 func chargerFavoris() {
-	data, err := os.ReadFile(fichierFavoris)
-	if err != nil {
-		return // pas de fichier : normal au tout premier lancement
-	}
 	var ids []int
-	if err := json.Unmarshal(data, &ids); err != nil {
-		log.Println("Favoris : fichier illisible, on repart d'une liste vide :", err)
-		return
+	if err := lireJSON(fichierFavoris, &ids); err != nil {
+		return // pas de fichier : normal au tout premier lancement
 	}
 	favorisMu.Lock()
 	for _, id := range ids {
@@ -50,29 +44,7 @@ func estFavori(id int) bool {
 	return favoris[id]
 }
 
-// sauvegarderFavoris écrit la liste dans le fichier (le verrou doit déjà être pris).
-// Même méthode que joueurs.go : fichier temporaire puis renommage, pour ne jamais laisser un fichier à moitié écrit.
-func sauvegarderFavoris() error {
-	ids := make([]int, 0, len(favoris))
-	for id := range favoris {
-		ids = append(ids, id)
-	}
-	sort.Ints(ids) // toujours dans le même ordre : le fichier est lisible et stable
-	data, err := json.MarshalIndent(ids, "", "  ")
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(dossierDonnees, 0o755); err != nil {
-		return err
-	}
-	tmp := fichierFavoris + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
-		return err
-	}
-	return os.Rename(tmp, fichierFavoris)
-}
-
-// modifierFavori ajoute (ajouter = true) ou retire un jeu, puis sauvegarde.
+// modifierFavori ajoute (ajouter = true) ou retire un jeu, puis sauvegarde la liste dans le fichier.
 // Si la sauvegarde échoue, on annule le changement en mémoire pour rester cohérent avec le fichier.
 func modifierFavori(id int, ajouter bool) error {
 	favorisMu.Lock()
@@ -83,7 +55,10 @@ func modifierFavori(id int, ajouter bool) error {
 	} else {
 		delete(favoris, id)
 	}
-	if err := sauvegarderFavoris(); err != nil {
+	// Les identifiants toujours dans le même ordre : le fichier est lisible et stable.
+	// (append sur []int{} : une liste vide s'écrit [] et non null)
+	ids := append([]int{}, slices.Sorted(maps.Keys(favoris))...)
+	if err := ecrireJSON(fichierFavoris, ids); err != nil {
 		if avant {
 			favoris[id] = true
 		} else {
@@ -152,15 +127,8 @@ func pageFavoris(w http.ResponseWriter, r *http.Request) {
 		erreur(w, r, http.StatusBadGateway, "Impossible de récupérer les jeux pour le moment.")
 		return
 	}
-	var liste []Jeu
-	for _, j := range jeux {
-		if estFavori(j.ID) {
-			liste = append(liste, j)
-		}
-	}
+	// jeux est déjà une copie : on peut la filtrer sur place.
+	liste := slices.DeleteFunc(jeux, func(j Jeu) bool { return !estFavori(j.ID) })
 	trier(liste, "nom")
-	render(w, http.StatusOK, "favoris.html", vueFavoris{
-		Base:  Base{Titre: "Favoris", Nav: "favoris", Theme: themeDe(r), Langue: langueDe(r)},
-		Games: liste,
-	})
+	render(w, http.StatusOK, "favoris.html", vueFavoris{Base: base(r, "Favoris", "favoris"), Games: liste})
 }

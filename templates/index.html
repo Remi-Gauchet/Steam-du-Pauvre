@@ -17,13 +17,6 @@
   <div class="chips">{{range .Genres}}<a class="tag chip" href="/catalogue?genre={{.}}">{{tg .}}</a>{{end}}</div>
 </section>
 
-{{if .GraphSVG}}
-<section class="bloc pix graph" aria-labelledby="g-titre">
-  <h2 id="g-titre">{{t "Nombre de jeux par genre"}}</h2>
-  {{.GraphSVG}}
-</section>
-{{end}}
-
 <section aria-labelledby="top">
   <h2 id="top">{{t "Dernières sorties"}}</h2>
   <ul class="grille">{{range .Nouveautes}}{{template "carte" .}}{{end}}</ul>

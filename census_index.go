@@ -15,35 +15,24 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 	"unicode"
 )
 
-const (
-	urlCensusIndex = "https://thegamecensus.com/data/games-index.csv"
+const urlCensusIndex = "https://thegamecensus.com/data/games-index.csv"
 
-	dureeIndex = 24 * time.Hour  // la liste des jeux change peu
-	dureeEchec = 5 * time.Minute // après un échec, on attend avant de réessayer
-)
-
-// Le fichier CSV est gros : il lui faut plus de 5 secondes (le délai du client de freetogame.go).
+// Le fichier CSV est gros : il lui faut plus que les 5 secondes du client habituel.
 var clientIndex = &http.Client{Timeout: 30 * time.Second}
 
-// ---------- 1. L'index : nom du jeu -> identifiant Census ----------
+// La liste des jeux change peu : on la garde 24 h. Après un échec, on attend 5 minutes
+// (le téléchargement peut durer 30 secondes : on ne l'impose pas à chaque visiteur).
+var memoireIndex = nouvelleMemoire[int, map[string]entreeIndex]("Census (index)", 24*time.Hour, 5*time.Minute)
 
 type entreeIndex struct {
 	AppID   int
 	Gratuit bool
 	Avis    int // avis positifs + négatifs : sert à départager deux jeux de même nom
 }
-
-var (
-	indexMu     sync.Mutex
-	indexCensus map[string]entreeIndex // clé = nom "normalisé"
-	indexDate   time.Time
-	indexEchec  time.Time
-)
 
 // normaliser met un titre sous une forme comparable :
 // "Counter-Strike 2" et "COUNTER STRIKE 2™" deviennent tous les deux "counter strike 2".
@@ -73,15 +62,11 @@ func meilleure(a, b entreeIndex) bool {
 
 // chargerIndex télécharge et lit le CSV.
 func chargerIndex() (map[string]entreeIndex, error) {
-	resp, err := clientIndex.Get(urlCensusIndex)
+	resp, err := ouvrir(clientIndex, urlCensusIndex)
 	if err != nil {
-		return nil, fmt.Errorf("appel impossible : %w", err)
+		return nil, err
 	}
 	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("l'API a répondu %d", resp.StatusCode)
-	}
 
 	lecteur := csv.NewReader(resp.Body)
 	lecteur.FieldsPerRecord = -1 // on ne s'inquiète pas si une ligne a une colonne de plus ou de moins
@@ -96,11 +81,10 @@ func chargerIndex() (map[string]entreeIndex, error) {
 	for i, nom := range entete {
 		col[strings.TrimPrefix(strings.TrimSpace(nom), "\ufeff")] = i
 	}
-	if _, ok := col["app_id"]; !ok {
-		return nil, errors.New("colonne app_id introuvable")
-	}
-	if _, ok := col["name"]; !ok {
-		return nil, errors.New("colonne name introuvable")
+	for _, nom := range []string{"app_id", "name"} {
+		if _, ok := col[nom]; !ok {
+			return nil, fmt.Errorf("colonne %s introuvable", nom)
+		}
 	}
 
 	champ := func(ligne []string, nom string) string {
@@ -126,11 +110,8 @@ func chargerIndex() (map[string]entreeIndex, error) {
 		}
 
 		id, err := strconv.Atoi(champ(ligne, "app_id"))
-		if err != nil {
-			continue
-		}
 		cle := normaliser(champ(ligne, "name"))
-		if cle == "" {
+		if err != nil || cle == "" {
 			continue
 		}
 		pos, _ := strconv.Atoi(champ(ligne, "total_positive"))
@@ -144,51 +125,29 @@ func chargerIndex() (map[string]entreeIndex, error) {
 	if len(index) == 0 {
 		return nil, errors.New("CSV vide")
 	}
+	log.Println("Census : index chargé,", len(index), "jeux")
 	return index, nil
 }
 
 // IndexCensus retourne l'index depuis la mémoire s'il est récent, sinon le retélécharge.
 func IndexCensus() (map[string]entreeIndex, error) {
-	indexMu.Lock()
-	defer indexMu.Unlock()
+	return memoireIndex.obtenir(0, chargerIndex)
+}
 
-	if indexCensus != nil && time.Since(indexDate) < dureeIndex {
-		return indexCensus, nil
-	}
-	// Échec récent : on ne bloque pas chaque visiteur 30 secondes de plus.
-	if !indexEchec.IsZero() && time.Since(indexEchec) < dureeEchec {
-		if indexCensus != nil {
-			return indexCensus, nil
-		}
-		return nil, errors.New("index Census indisponible (nouvel essai bientôt)")
-	}
-
-	index, err := chargerIndex()
+// entreeCensus cherche un jeu FreeToGame dans l'index, par son titre.
+// err != nil : l'index est indisponible. trouve == false : le jeu n'est pas sur Steam.
+func entreeCensus(titre string) (e entreeIndex, trouve bool, err error) {
+	index, err := IndexCensus()
 	if err != nil {
-		log.Println("Census (index) :", err)
-		indexEchec = time.Now()
-		if indexCensus != nil {
-			return indexCensus, nil // données un peu anciennes, mais utiles
-		}
-		return nil, err
+		return entreeIndex{}, false, err
 	}
-
-	indexCensus, indexDate, indexEchec = index, time.Now(), time.Time{}
-	log.Println("Census : index chargé,", len(index), "jeux")
-	return index, nil
+	e, trouve = index[normaliser(titre)]
+	return e, trouve, nil
 }
 
 // SteamIDPourJeu retourne l'identifiant Steam (app_id) d'un jeu FreeToGame, retrouvé par son titre.
-// Le booléen vaut false si le jeu n'est pas sur Steam (ou si l'index Census est indisponible).
 // Elle ne dépend pas des statistiques de joueurs : le lien Steam marche même si l'historique est en panne.
 func SteamIDPourJeu(titre string) (int, bool) {
-	index, err := IndexCensus()
-	if err != nil {
-		return 0, false
-	}
-	entree, trouve := index[normaliser(titre)]
-	if !trouve {
-		return 0, false
-	}
-	return entree.AppID, true
+	e, trouve, err := entreeCensus(titre)
+	return e.AppID, trouve && err == nil
 }
