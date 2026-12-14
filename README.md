@@ -65,9 +65,26 @@ Documentation : <https://dev.epicgames.com/documentation/fortnite/using-fortnite
 | `https://api.fortnite.com/ecosystem/v1/metrics/day/in-client-peak-ccu` | Pic de joueurs par jour, sur 7 jours au maximum. |
 
 
+### MyMemory (traduction des descriptions en français)
+Traduit les descriptions des jeux (anglais -> français). Aucune clé n'est nécessaire.  
+Documentation : <https://mymemory.translated.net/doc/spec.php>
+
+| Route | Rôle |
+|---|---|
+| `https://api.mymemory.translated.net/get?q=...&langpair=en\|fr` | Traduit un morceau de texte (500 octets au maximum). |
+
+Les traductions sont gardées dans `donnees/traductions.json` (ignoré par Git). Limite : environ 5000 caractères par jour,
+environ 50000 si on définit la variable d'environnement `MYMEMORY_EMAIL` (adresse du groupe, jamais écrite dans le code).
+Quand la limite est atteinte, le site affiche la description d'origine en anglais.
+
+### Langue du site
+Le site existe en français et en anglais : bouton EN/FR en haut à droite, ou `?lang=en` dans l'adresse (le choix est gardé dans un cookie).
+Les textes sont dans les gabarits (français) et dans la table `anglais` de `langue.go`.
+
 ## Limites connues
 
 - Pas encore de tests automatisés.
+- Les descriptions traduites dépendent de la limite journalière de MyMemory ; une description non traduite reste en anglais.
 - Les statistiques dépendent de la disponibilité et des limites des API externes.
 - L'historique Fortnite est limité à 7 jours par l'API d'Epic Games.
 

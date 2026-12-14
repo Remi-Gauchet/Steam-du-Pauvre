@@ -2,51 +2,56 @@
 {{with .Game}}
 <h1>{{.Title}}</h1>
 <section class="fiche-tete">
-  <img src="{{.Thumbnail}}" alt="Image du jeu {{.Title}}">
+  <img src="{{.Thumbnail}}" alt="{{t "Image du jeu"}} {{.Title}}">
   <div class="joueurs pix">
     {{/* Le cœur, en haut à droite : un petit formulaire (POST /favori), sans JavaScript. Gris = pas favori, rouge = favori. */}}
     <form class="coeur-fiche" method="post" action="/favori">
       <input type="hidden" name="id" value="{{.ID}}">
       <input type="hidden" name="retour" value="/jeu?id={{.ID}}">
       <input type="hidden" name="action" value="{{if $.EstFavori}}retirer{{else}}ajouter{{end}}">
-      <button type="submit" class="coeur{{if $.EstFavori}} est-favori{{end}}" aria-pressed="{{if $.EstFavori}}true{{else}}false{{end}}" aria-label="{{if $.EstFavori}}Retirer {{.Title}} des favoris{{else}}Ajouter {{.Title}} aux favoris{{end}}" title="{{if $.EstFavori}}Retirer des favoris{{else}}Ajouter aux favoris{{end}}">
+      <button type="submit" class="coeur{{if $.EstFavori}} est-favori{{end}}" aria-pressed="{{if $.EstFavori}}true{{else}}false{{end}}" aria-label="{{if $.EstFavori}}{{t "Retirer"}} {{.Title}} {{t "des favoris"}}{{else}}{{t "Ajouter"}} {{.Title}} {{t "aux favoris"}}{{end}}" title="{{if $.EstFavori}}{{t "Retirer des favoris"}}{{else}}{{t "Ajouter aux favoris"}}{{end}}">
         <svg viewBox="0 0 7 7" aria-hidden="true"><path d="M1 0h2v1H1zM4 0h2v1H4zM0 1h7v3H0zM1 4h5v1H1zM2 5h3v1H2zM3 6h1v1H3z"/></svg>
       </button>
     </form>
-    <div class="label">Fiche du jeu</div>
+    <div class="label">{{t "Fiche du jeu"}}</div>
     <dl class="infos">
-      <dt>Genre</dt><dd>{{.Genre}}</dd>
-      <dt>Plateforme</dt><dd>{{.Platform}}</dd>
-      <dt>Éditeur</dt><dd>{{.Publisher}}</dd>
-      <dt>Développeur</dt><dd>{{.Developer}}</dd>
-      <dt>Sortie</dt><dd>{{.ReleaseDate}}</dd>
+      <dt>{{t "Genre"}}</dt><dd>{{tg .Genre}}</dd>
+      <dt>{{t "Plateforme"}}</dt><dd>{{tp .Platform}}</dd>
+      <dt>{{t "Éditeur"}}</dt><dd>{{.Publisher}}</dd>
+      <dt>{{t "Développeur"}}</dt><dd>{{.Developer}}</dd>
+      <dt>{{t "Sortie"}}</dt><dd>{{.ReleaseDate}}</dd>
     </dl>
         {{with $.Census}}
-      <div class="label">Joueurs en ligne</div>
+      <div class="label">{{t "Joueurs en ligne"}}</div>
       <div class="compteur">{{.Current}}</div>
-      <span class="live">au dernier relevé{{if .Date}} ({{.Date}}){{end}}</span>
-      {{if .Note}}<p>{{.Note}}</p>{{end}}
-      {{if .Peak}}<p>{{if .LibellePic}}{{.LibellePic}}{{else}}Pic sur 30 jours{{end}} : {{.Peak}}</p>{{end}}
+      <span class="live">{{t "au dernier relevé"}}{{if .Date}} ({{.Date}}){{end}}</span>
+      {{if .Note}}<p>{{t .Note}}</p>{{end}}
+      {{if .Peak}}<p>{{if .LibellePic}}{{t .LibellePic}}{{if .DatePic}} ({{.DatePic}}){{end}}{{else}}{{t "Pic sur 30 jours"}}{{end}} : {{.Peak}}</p>{{end}}
     {{end}}
-    <p><a class="btn" href="{{$.LienBouton}}" target="_blank" rel="noopener">{{$.LibelleLien}}</a></p>
+    <p><a class="btn" href="{{$.LienBouton}}" target="_blank" rel="noopener">{{t $.LibelleLien}}</a></p>
   </div>
 </section>
-<section class="bloc pix"><h2>À propos du jeu</h2><p>{{if and $.Detail $.Detail.Description}}{{$.Detail.Description}}{{else}}{{.ShortDescription}}{{end}}</p></section>
+<section class="bloc pix"><h2>{{t "À propos du jeu"}}</h2>
+  {{/* Le texte vient de FreeToGame, en anglais : en français, tdesc donne la traduction si elle est prête (voir traduction.go) */}}
+  {{$desc := .ShortDescription}}{{if and $.Detail $.Detail.Description}}{{$desc = $.Detail.Description}}{{end}}
+  <p>{{tdesc $desc}}</p>
+  {{with notedesc $desc}}<p class="note-trad">{{.}}</p>{{end}}
+</section>
 {{end}}
 
 {{/* Courbe des joueurs jour par jour : seulement si le serveur envoie .ChartSVG (2e API) */}}
 {{if .ChartSVG}}
 <section class="bloc pix graph" aria-labelledby="g-titre">
-  <h2 id="g-titre">{{if .TitreCourbe}}{{.TitreCourbe}}{{else}}Joueurs quotidiens (moyenne){{end}}</h2>
+  <h2 id="g-titre">{{if .TitreCourbe}}{{t .TitreCourbe}}{{else}}{{t "Joueurs quotidiens (moyenne)"}}{{end}}</h2>
   {{.ChartSVG}}
-  {{with .Plus}}<p class="extreme extreme-max">Jour le plus joué {{.Date}} avec {{.Joueurs}} joueurs</p>{{end}}
-  {{with .Moins}}<p class="extreme extreme-min">Jour le moins joué {{.Date}} avec {{.Joueurs}} joueurs</p>{{end}}
+  {{with .Plus}}<p class="extreme extreme-max">{{t "Jour le plus joué"}} {{.Date}} {{t "avec"}} {{.Joueurs}} {{t "joueurs"}}</p>{{end}}
+  {{with .Moins}}<p class="extreme extreme-min">{{t "Jour le moins joué"}} {{.Date}} {{t "avec"}} {{.Joueurs}} {{t "joueurs"}}</p>{{end}}
 </section>
 {{end}}
 
 {{/* Jeu inconnu de The Game Census (souvent un jeu hors Steam) : on explique l'absence des joueurs */}}
 {{if .CensusAbsent}}
-<p class="sans-census">Pas de statistiques de joueurs pour ce jeu : il n'est pas référencé sur Steam (The Game Census).</p>
+<p class="sans-census">{{t "Pas de statistiques de joueurs pour ce jeu : il n'est pas référencé sur Steam (The Game Census)."}}</p>
 {{end}}
 
 {{template "footer" .}}
