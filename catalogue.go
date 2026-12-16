@@ -1,9 +1,13 @@
 package main
 
+// catalogue.go : la recherche, les filtres, le tri et la pagination du catalogue.
+// Rien ici n'appelle d'API : ces fonctions reçoivent une liste de jeux et la transforment.
+
 import (
 	"cmp"
 	"fmt"
 	"maps"
+	"math"
 	"net/url"
 	"slices"
 	"strconv"
@@ -39,47 +43,33 @@ func lireCriteres(q url.Values) (Criteres, bool) {
 		Genre:    q.Get("genre"),
 		Platform: q.Get("platform"),
 		Sort:     q.Get("sort"),
-		Page:     1,
 		PerPage:  10,
 	}
+	var okAnnee, okPage bool
+	c.Year, okAnnee = entier(q.Get("year"), 0, anneeMin, anneeMax) // 0 = pas de filtre
+	c.Page, okPage = entier(q.Get("page"), 1, 1, math.MaxInt)
 
-	if len(c.Q) > 50 {
-		return c, false
-	}
-
-	if v := q.Get("year"); v != "" {
-		n, err := strconv.Atoi(v)
-		if err != nil || n < anneeMin || n > anneeMax {
-			return c, false
-		}
-		c.Year = n
-	}
-
-	switch c.Sort {
-	case "", "nom", "date", "ancien", "joueurs":
-	default:
-		return c, false
-	}
-
-	if v := q.Get("page"); v != "" {
-		n, err := strconv.Atoi(v)
-		if err != nil || n < 1 {
-			return c, false
-		}
-		c.Page = n
-	}
-
-	switch q.Get("per") {
+	okPer := true
+	switch per := q.Get("per"); per {
 	case "", "10":
-	case "20":
-		c.PerPage = 20
-	case "30":
-		c.PerPage = 30
+	case "20", "30":
+		c.PerPage, _ = strconv.Atoi(per)
 	default:
-		return c, false
+		okPer = false
 	}
 
-	return c, true
+	okTri := slices.Contains([]string{"", "nom", "date", "ancien", "joueurs"}, c.Sort)
+	return c, len(c.Q) <= 50 && okAnnee && okPage && okPer && okTri
+}
+
+// entier lit un nombre écrit dans l'adresse. Vide : on prend defaut.
+// ok vaut false si ce n'est pas un nombre, ou s'il sort des limites [mini, maxi].
+func entier(texte string, defaut, mini, maxi int) (n int, ok bool) {
+	if texte == "" {
+		return defaut, true
+	}
+	n, err := strconv.Atoi(texte)
+	return n, err == nil && n >= mini && n <= maxi
 }
 
 // filtrer retourne une NOUVELLE liste avec les jeux qui passent la recherche ET tous les filtres :
@@ -129,10 +119,7 @@ func trier(liste []Jeu, tri string) {
 // paginer découpe la liste en pages et construit les liens précédent/suivant.
 func paginer(liste []Jeu, c Criteres, q url.Values) Resultat {
 	total := len(liste)
-	nbPages := (total + c.PerPage - 1) / c.PerPage
-	if nbPages == 0 {
-		nbPages = 1
-	}
+	nbPages := max(1, (total+c.PerPage-1)/c.PerPage) // au moins une page, même vide
 	numero := min(c.Page, nbPages)
 	debut := (numero - 1) * c.PerPage
 	fin := min(debut+c.PerPage, total)

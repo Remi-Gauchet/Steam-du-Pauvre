@@ -16,12 +16,11 @@ type JeuDetail struct {
 var memoireDetails = nouvelleMemoire[int, *JeuDetail]("FreeToGame (détail)", dureeCache, dureeEchec)
 
 // DetailParID retourne la description longue d'un jeu (depuis la mémoire si elle est récente).
+// En cas d'erreur, le cache ignore ce qui est retourné : on peut renvoyer &d sans vérifier.
 func DetailParID(id int) (*JeuDetail, error) {
 	return memoireDetails.obtenir(id, func() (*JeuDetail, error) {
 		var d JeuDetail
-		if err := getJSON(client, urlDetail+strconv.Itoa(id), &d); err != nil {
-			return nil, err
-		}
-		return &d, nil
+		err := getJSON(client, urlDetail+strconv.Itoa(id), &d)
+		return &d, err
 	})
 }

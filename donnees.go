@@ -3,8 +3,7 @@ package main
 // donnees.go : les outils partagés par toutes les API et tous les fichiers du site.
 //   - getJSON / ouvrir : UN seul endroit pour appeler une API (délai, code HTTP, décodage JSON) ;
 //   - memoire : UN seul cache en mémoire (données récentes, sinon nouvel appel, sinon anciennes données) ;
-//   - lireJSON / ecrireJSON : lire et écrire un fichier de donnees/ sans jamais le laisser à moitié écrit ;
-//   - Collection / JeuParID : la liste des jeux FreeToGame, gardée en mémoire.
+//   - lireJSON / ecrireJSON : lire et écrire un fichier de donnees/ sans jamais le laisser à moitié écrit.
 
 import (
 	"encoding/json"
@@ -105,29 +104,27 @@ func (m *memoire[K, V]) obtenir(cle K, charger func() (V, error)) (V, error) {
 
 	e := m.entrees[cle]
 	if e.ok && time.Since(e.date) < m.duree {
-		return e.valeur, nil
+		return e.valeur, nil // 1. donnée récente
 	}
-	if time.Since(e.echec) < m.pauseEchec {
-		if e.ok {
-			return e.valeur, nil
+	if time.Since(e.echec) >= m.pauseEchec { // pas d'échec récent : on peut rappeler l'API
+		v, err := charger()
+		if err == nil {
+			m.entrees[cle] = entree[V]{valeur: v, ok: true, date: time.Now()}
+			return v, nil // 2. nouvelle donnée
 		}
-		var rien V
-		return rien, fmt.Errorf("%s indisponible (nouvel essai bientôt)", m.nom)
-	}
-
-	v, err := charger()
-	if err != nil {
 		log.Println(m.nom, ":", err)
 		e.echec = time.Now()
 		m.entrees[cle] = e
-		if e.ok {
-			return e.valeur, nil
+		if !e.ok {
+			var rien V
+			return rien, err
 		}
-		var rien V
-		return rien, err
 	}
-	m.entrees[cle] = entree[V]{valeur: v, ok: true, date: time.Now()}
-	return v, nil
+	if e.ok {
+		return e.valeur, nil // 3. ancienne donnée, faute de mieux
+	}
+	var rien V
+	return rien, fmt.Errorf("%s indisponible (nouvel essai bientôt)", m.nom)
 }
 
 // ---------- 3. Les fichiers de donnees/ ----------
@@ -160,31 +157,6 @@ func ecrireJSON(chemin string, v any) error {
 		return err
 	}
 	return os.Rename(tmp, chemin)
-}
-
-// ---------- 4. La collection de jeux ----------
-
-var memoireJeux = nouvelleMemoire[int, []Jeu]("FreeToGame (catalogue)", dureeCache, dureeEchec)
-
-// Collection retourne la liste des jeux, depuis la mémoire si elle est récente.
-// Attention : c'est la liste du cache, il ne faut jamais la modifier (voir CollectionAvecJoueurs).
-func Collection() ([]Jeu, error) {
-	return memoireJeux.obtenir(0, ChargerJeux) // une seule liste : la clé est toujours 0
-}
-
-// JeuParID cherche un jeu précis dans la collection.
-// Retourne (jeu, true, nil) si trouvé, (Jeu{}, false, nil) si inconnu.
-func JeuParID(id int) (Jeu, bool, error) {
-	jeux, err := Collection()
-	if err != nil {
-		return Jeu{}, false, err
-	}
-	for _, j := range jeux {
-		if j.ID == id {
-			return j, true, nil
-		}
-	}
-	return Jeu{}, false, nil
 }
 
 // estErreurHTTP dit si err vient d'une réponse HTTP avec ce code (ex : 429), et la retourne.

@@ -204,10 +204,7 @@ func travailleur() {
 		attente := time.Until(trad.bloqueJusqua)
 		if attente > 0 { // quota fini : on dort (par tranches d'une minute, pour rester réveillable)
 			trad.mu.Unlock()
-			if attente > time.Minute {
-				attente = time.Minute
-			}
-			time.Sleep(attente)
+			time.Sleep(min(attente, time.Minute))
 			continue
 		}
 		morceau, ok := trad.prendreSansVerrou()
@@ -292,28 +289,26 @@ func appelerMyMemory(morceau string) (string, error) {
 		return "", fmt.Errorf("MyMemory : %w", err)
 	}
 	texte := strings.TrimSpace(html.UnescapeString(r.ResponseData.TranslatedText))
+	statut := strings.Trim(string(r.ResponseStatus), `" `)
+	switch {
 	// Quand la limite du jour est atteinte, MyMemory répond parfois « 200 » avec un message d'avertissement
 	// À LA PLACE de la traduction : il ne faut surtout pas le garder comme si c'était une traduction.
-	if r.QuotaFinished || estAvertissement(texte) {
+	case r.QuotaFinished || estAvertissement(texte) || statut == "429":
 		return "", errQuota
-	}
-	if statut := strings.Trim(string(r.ResponseStatus), `" `); statut == "429" {
-		return "", errQuota
-	} else if statut != "200" {
+	case statut != "200":
 		return "", fmt.Errorf("MyMemory : statut %s", statut)
-	}
-	if texte == "" {
+	case texte == "":
 		return "", errors.New("MyMemory : traduction vide")
 	}
 	return texte, nil
 }
 
-// ---------- Le fichier donnees/traductions.json ----------
-
 // estAvertissement : MyMemory renvoie parfois un message d'erreur à la place de la traduction.
 func estAvertissement(texte string) bool {
 	return strings.Contains(strings.ToUpper(texte), "MYMEMORY WARNING")
 }
+
+// ---------- Le fichier donnees/traductions.json ----------
 
 // chargerTraductions relit les traductions déjà faites (le fichier est écrit par le travailleur).
 func chargerTraductions() {

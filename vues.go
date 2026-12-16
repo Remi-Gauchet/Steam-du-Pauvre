@@ -5,6 +5,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"html/template"
 	"log"
 	"net/http"
@@ -18,7 +19,7 @@ type Base struct {
 	Nav    string // "accueil", "catalogue", "favoris", "apropos", "FAQ" : surligne le menu
 	Query  string // texte de la recherche (vide si aucune)
 	Theme  string // "light", "dark" ou "" (= on suit l'appareil) : lu dans le cookie, voir themeDe
-	Langue string // "fr" ou "en" : lu dans l'adresse (?lang=) ou le cookie, voir langueDe (langue.go)
+	Langue string // "fr" ou "en" : lu dans l'adresse (?lang=) ou le cookie, voir langueDe
 
 	AvecCensus   bool // true quand la 2e API (The Game Census) est utilisée : ajoute sa source au pied de page
 	AvecFortnite bool // true pour la fiche de Fortnite (Fortnite Data API d'Epic Games) : ajoute sa source au pied de page
@@ -35,13 +36,12 @@ type pageIndex struct {
 
 type pageCatalogue struct {
 	Base
-	Games                            []Jeu // les jeux de la page courante
-	Total, Page, TotalPages, PerPage int
-	PerPageChoices                   []int  // {10, 20, 30}
-	Genre, Platform, Year, Sort      string // valeurs choisies : le formulaire les garde
-	Genres, Platforms                []string
-	PrevURL, NextURL                 string // "" s'il n'y a pas de page précédente / suivante
-	HasPlayers                       bool   // true quand les jeux ont un nombre de joueurs (2e API) : ajoute le tri par joueurs
+	Resultat                           // les jeux de la page courante, numéro de page, liens précédent / suivant
+	PerPage                     int    // nombre de jeux par page choisi
+	PerPageChoices              []int  // {10, 20, 30}
+	Genre, Platform, Year, Sort string // valeurs choisies : le formulaire les garde
+	Genres, Platforms           []string
+	HasPlayers                  bool // true quand les jeux ont un nombre de joueurs (2e API) : ajoute le tri par joueurs
 }
 
 type pageFiche struct {
@@ -52,16 +52,6 @@ type pageFiche struct {
 	EstFavori     bool       // true si le jeu est dans la liste de favoris : le cœur est alors rouge
 	LienBouton    string     // adresse du bouton du bas (Steam, Epic Games ou FreeToGame)
 	LibelleLien   string     // texte du bouton
-}
-
-// Census : le nombre de joueurs d'un jeu (2e API : The Game Census).
-type Census struct {
-	Current    int    // joueurs en ce moment : ccu.latest
-	Peak       int    // pic sur 30 jours : ccu.peak_30d
-	Date       string // jour du dernier relevé, ex : "20/11" : ccu.latest_at
-	LibellePic string // ex : "Pic de la veille" ("" = "Pic sur 30 jours", la valeur de The Game Census)
-	DatePic    string // date ajoutée après le libellé du pic, ex : "27/11" ("" = rien)
-	Note       string // précision affichée sous le compteur, ex : "Toutes plateformes confondues" ("" = rien)
 }
 
 // vueFavoris : la page /favoris.
@@ -111,16 +101,15 @@ func render(w http.ResponseWriter, code int, nom string, data any) {
 		http.Error(w, "erreur interne", http.StatusInternalServerError)
 		return
 	}
+	page := buf.Bytes()
 	// Des descriptions sont en cours de traduction : la page se recharge toute seule dans 2 secondes
 	// (sauf si la limite du jour de MyMemory est atteinte : ça ne servirait à rien).
 	if attente && code == http.StatusOK && !quotaBloque() {
-		page := strings.Replace(buf.String(), "</head>", "<meta http-equiv=\"refresh\" content=\"2\">\n</head>", 1)
-		buf.Reset()
-		buf.WriteString(page)
+		page = bytes.Replace(page, []byte("</head>"), []byte("<meta http-equiv=\"refresh\" content=\"2\">\n</head>"), 1)
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(code)
-	_, _ = buf.WriteTo(w)
+	_, _ = w.Write(page)
 }
 
 // base remplit les champs communs à toutes les pages (thème et langue lus dans les cookies).
@@ -133,33 +122,65 @@ func erreur(w http.ResponseWriter, r *http.Request, code int, message string) {
 	render(w, code, "erreur.html", pageErreur{Base: base(r, "Erreur", ""), Code: code, Message: message})
 }
 
-// themeDe lit le thème choisi par le visiteur dans le cookie "theme".
-// Retourne "" si le visiteur n'a rien choisi : la page suit alors le réglage de son appareil.
-func themeDe(r *http.Request) string {
-	if c, err := r.Cookie("theme"); err == nil && (c.Value == "light" || c.Value == "dark") {
+// ---------- Les choix du visiteur (thème et langue), gardés dans un cookie ----------
+
+func themeValide(v string) bool  { return v == "light" || v == "dark" }
+func langueValide(v string) bool { return v == "fr" || v == "en" }
+
+// themeDe : "light", "dark", ou "" si le visiteur n'a rien choisi (la page suit alors le réglage de son appareil).
+func themeDe(r *http.Request) string { return lireCookie(r, "theme", themeValide) }
+
+// langueDe retourne "fr" ou "en". Ordre : ?lang= dans l'adresse, puis le cookie, puis "fr" par défaut.
+func langueDe(r *http.Request) string {
+	if l := r.URL.Query().Get("lang"); langueValide(l) {
+		return l
+	}
+	return cmp.Or(lireCookie(r, "lang", langueValide), "fr")
+}
+
+// lireCookie retourne la valeur d'un cookie si elle est permise, sinon "".
+func lireCookie(r *http.Request, nom string, valide func(string) bool) string {
+	if c, err := r.Cookie(nom); err == nil && valide(c.Value) {
 		return c.Value
 	}
 	return ""
 }
 
-// handleTheme : /theme?mode=light ou /theme?mode=dark
-// Enregistre le choix dans un cookie (une simple préférence, aucune donnée personnelle)
-// puis renvoie le visiteur sur la page où il était.
-func handleTheme(w http.ResponseWriter, r *http.Request) {
-	mode := r.URL.Query().Get("mode")
-	if mode != "light" && mode != "dark" {
-		erreur(w, r, http.StatusBadRequest, "Thème invalide.")
-		return
-	}
-	poserCookie(w, "theme", mode)
-	http.Redirect(w, r, pagePrecedente(r), http.StatusSeeOther)
-}
-
-// poserCookie retient un choix du visiteur (thème ou langue) pendant un an.
+// poserCookie retient un choix du visiteur pendant un an (une simple préférence, aucune donnée personnelle).
 func poserCookie(w http.ResponseWriter, nom, valeur string) {
 	http.SetCookie(w, &http.Cookie{
 		Name: nom, Value: valeur, Path: "/",
 		MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode,
+	})
+}
+
+// enregistrerChoix fabrique la route d'un bouton de choix : elle lit le paramètre de l'adresse,
+// le retient dans un cookie, puis renvoie le visiteur sur la page où il était.
+func enregistrerChoix(cookie, param, messageErreur string, valide func(string) bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		v := r.URL.Query().Get(param)
+		if !valide(v) {
+			erreur(w, r, http.StatusBadRequest, messageErreur)
+			return
+		}
+		poserCookie(w, cookie, v)
+		http.Redirect(w, r, pagePrecedente(r), http.StatusSeeOther)
+	}
+}
+
+var (
+	handleTheme  = enregistrerChoix("theme", "mode", "Thème invalide.", themeValide)  // /theme?mode=light|dark
+	handleLangue = enregistrerChoix("lang", "lang", "Langue invalide.", langueValide) // /langue?lang=fr|en
+)
+
+// avecLangue enveloppe tout le serveur : si l'adresse contient ?lang=en (ou fr),
+// on retient ce choix dans le cookie, pour que les pages suivantes restent dans cette langue.
+func avecLangue(suite http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if l := r.URL.Query().Get("lang"); langueValide(l) && r.URL.Path != "/langue" {
+			poserCookie(w, "lang", l)
+		}
+		suite.ServeHTTP(w, r)
 	})
 }
 

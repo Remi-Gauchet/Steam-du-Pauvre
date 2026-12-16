@@ -15,11 +15,36 @@ import (
 
 // ---------- Petits outils ----------
 
+const messageAPI = "Impossible de récupérer les jeux pour le moment."
+
 // premiers retourne les n premiers jeux selon un tri. On trie une COPIE : la liste reçue ne bouge pas.
 func premiers(jeux []Jeu, tri string, n int) []Jeu {
 	copie := slices.Clone(jeux)
 	trier(copie, tri)
 	return copie[:min(n, len(copie))]
+}
+
+// jeuxOuErreur retourne les jeux avec leur nombre de joueurs (voir CollectionAvecJoueurs).
+// Si FreeToGame ne répond pas, la page d'erreur est déjà envoyée et ok vaut false : la page appelante s'arrête.
+func jeuxOuErreur(w http.ResponseWriter, r *http.Request) (jeux []Jeu, avecJoueurs, ok bool) {
+	jeux, avecJoueurs, err := CollectionAvecJoueurs()
+	if err != nil {
+		erreur(w, r, http.StatusBadGateway, messageAPI)
+	}
+	return jeux, avecJoueurs, err == nil
+}
+
+// jeuOuErreur cherche un jeu par son identifiant. S'il est introuvable (404) ou si FreeToGame
+// ne répond pas (502), la page d'erreur est déjà envoyée et ok vaut false.
+func jeuOuErreur(w http.ResponseWriter, r *http.Request, id int) (Jeu, bool) {
+	jeu, trouve, err := JeuParID(id)
+	switch {
+	case err != nil:
+		erreur(w, r, http.StatusBadGateway, messageAPI)
+	case !trouve:
+		erreur(w, r, http.StatusNotFound, "Ce jeu n'existe pas dans le catalogue.")
+	}
+	return jeu, err == nil && trouve
 }
 
 // ---------- Les pages ----------
@@ -31,10 +56,8 @@ func accueil(w http.ResponseWriter, r *http.Request) {
 		erreur(w, r, http.StatusNotFound, "Cette adresse n'existe pas.")
 		return
 	}
-
-	jeux, avecJoueurs, err := CollectionAvecJoueurs()
-	if err != nil {
-		erreur(w, r, http.StatusBadGateway, "Impossible de récupérer les jeux pour le moment.")
+	jeux, avecJoueurs, ok := jeuxOuErreur(w, r)
+	if !ok {
 		return
 	}
 
@@ -79,36 +102,30 @@ func catalogue(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// 2. On récupère les jeux, avec leur nombre de joueurs (depuis le cache si possible).
-	jeux, avecJoueurs, err := CollectionAvecJoueurs()
-	if err != nil {
-		erreur(w, r, http.StatusBadGateway, "Impossible de récupérer les jeux pour le moment.")
+	jeux, avecJoueurs, ok := jeuxOuErreur(w, r)
+	if !ok {
 		return
 	}
 
 	// Tri par défaut (quand le visiteur n'a rien choisi) : les plus joués d'abord.
 	// Tant que les nombres de joueurs ne sont pas chargés, on garde l'ordre alphabétique.
 	if c.Sort == "" {
+		c.Sort = "nom"
 		if avecJoueurs {
 			c.Sort = "joueurs"
-		} else {
-			c.Sort = "nom"
 		}
 	}
 
 	// 3. Le travail de catalogue.go : filtrer, trier, découper en pages.
 	liste := filtrer(jeux, c)
 	trier(liste, c.Sort)
-	res := paginer(liste, c, q)
 
 	// 4. On remplit la "fiche de données" que catalogue.html attend (voir vues.go).
 	b := base(r, "Catalogue", "catalogue")
 	b.Query = c.Q
 	render(w, http.StatusOK, "catalogue.html", pageCatalogue{
 		Base:           b,
-		Games:          res.Games,
-		Total:          res.Total,
-		Page:           res.Page,
-		TotalPages:     res.TotalPages,
+		Resultat:       paginer(liste, c, q),
 		PerPage:        c.PerPage,
 		PerPageChoices: []int{10, 20, 30},
 		Genre:          c.Genre,
@@ -118,8 +135,6 @@ func catalogue(w http.ResponseWriter, r *http.Request) {
 		HasPlayers:     avecJoueurs,
 		Genres:         distincts(jeux, genres),
 		Platforms:      distincts(jeux, plateformes),
-		PrevURL:        res.PrevURL,
-		NextURL:        res.NextURL,
 	})
 }
 
@@ -130,14 +145,8 @@ func fiche(w http.ResponseWriter, r *http.Request) {
 		erreur(w, r, http.StatusBadRequest, "L'identifiant du jeu est invalide.")
 		return
 	}
-
-	jeu, trouve, err := JeuParID(id)
-	if err != nil {
-		erreur(w, r, http.StatusBadGateway, "Impossible de récupérer les jeux pour le moment.")
-		return
-	}
-	if !trouve {
-		erreur(w, r, http.StatusNotFound, "Ce jeu n'existe pas dans le catalogue.")
+	jeu, ok := jeuOuErreur(w, r, id)
+	if !ok {
 		return
 	}
 
@@ -152,25 +161,22 @@ func fiche(w http.ResponseWriter, r *http.Request) {
 		EstFavori: estFavori(id),
 	}
 
-	// Les joueurs et la courbe. Si le jeu est absent (ou si l'API ne répond pas), ok vaut false :
+	// Les joueurs et la courbe. Si le jeu est absent (ou si l'API ne répond pas), on reçoit false :
 	// les blocs restent vides et le gabarit les masque simplement, sans erreur.
+	// AvecFortnite / AvecCensus ajoutent la source utilisée dans le pied de page.
 	// Le bouton du bas mène au magasin du jeu : Epic Games, Steam, ou FreeToGame par défaut.
-	var ok bool
 	if estFortnite(jeu.Title) {
 		// Fortnite n'est pas sur Steam : ses joueurs viennent de la Fortnite Data API (fortnite.go).
 		page.Game.Platform = plateformesFortnite // remplace "PC (Windows)" de FreeToGame
-		page.DonneesCensus, ok = FortnitePourJeu()
-		page.AvecFortnite = ok // ajoute la source Epic Games dans le pied de page
+		page.DonneesCensus, page.AvecFortnite = FortnitePourJeu()
 		page.LienBouton, page.LibelleLien = lienEpicFortnite, "Voir sur Epic Games"
 	} else {
 		// 2e API : The Game Census (Absent = jeu inconnu : le gabarit affiche une petite note).
-		page.DonneesCensus, ok = CensusPourJeu(jeu.Title)
-		page.AvecCensus = ok // ajoute la source Census (licence CC BY 4.0) dans le pied de page
+		page.DonneesCensus, page.AvecCensus = CensusPourJeu(jeu.Title)
+		page.LienBouton, page.LibelleLien = jeu.FreeToGameProfileURL, "Voir sur FreeToGame"
 		if steamID, surSteam := SteamIDPourJeu(jeu.Title); surSteam {
 			page.LienBouton = fmt.Sprintf("https://store.steampowered.com/app/%d", steamID)
 			page.LibelleLien = "Voir sur Steam"
-		} else {
-			page.LienBouton, page.LibelleLien = jeu.FreeToGameProfileURL, "Voir sur FreeToGame"
 		}
 	}
 
@@ -204,7 +210,7 @@ func main() {
 	})
 
 	http.HandleFunc("/theme", handleTheme)   // bouton « Mode clair / Mode sombre » (cookie, voir vues.go)
-	http.HandleFunc("/langue", handleLangue) // bouton « EN / FR » (cookie, voir langue.go)
+	http.HandleFunc("/langue", handleLangue) // bouton « EN / FR » (cookie, voir vues.go)
 	http.HandleFunc("/catalogue", catalogue)
 	http.HandleFunc("/jeu", fiche)
 	http.HandleFunc("/favori", basculerFavori) // le cœur de la fiche envoie son formulaire ici (POST)
