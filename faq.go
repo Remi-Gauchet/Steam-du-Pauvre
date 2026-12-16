@@ -6,6 +6,7 @@ package main
 import (
 	"math"
 	"net/http"
+	"slices"
 )
 
 // PostIt : une question de visiteur, et sa place sur le globe.
@@ -35,31 +36,27 @@ var questionsVisiteurs = []PostIt{
 		Reponse: "Tous les jeux référencés ne communiquent pas forcément leurs statistiques."},
 }
 
-// placerSurSphere répartit n points de façon régulière sur une sphère (la « spirale de Fibonacci ») :
-// chaque point avance de l'angle d'or en longitude, et descend d'un pas régulier en hauteur.
+// postIts : les questions, chacune déjà placée sur le globe.
+// Calculé une seule fois au démarrage : les questions ne changent pas.
+var postIts = placerSurSphere(questionsVisiteurs)
+
+// placerSurSphere répartit les post-it de façon régulière sur une sphère (la « spirale de Fibonacci ») :
+// chaque post-it avance de l'angle d'or en longitude, et descend d'un pas régulier en hauteur.
 // On limite la latitude (amplitude) pour que les post-it restent lisibles, loin des pôles.
-func placerSurSphere(n int) (lon, lat []float64) {
-	const angleOr = 137.508 // degrés
-	const amplitude = 0.55  // 1 = jusqu'aux pôles ; 0.55 = environ ±33°
-	lon = make([]float64, n)
-	lat = make([]float64, n)
-	for i := 0; i < n; i++ {
-		y := (1 - 2*(float64(i)+0.5)/float64(n)) * amplitude
-		lat[i] = math.Round(math.Asin(y)*180/math.Pi*10) / 10
-		lon[i] = math.Round(math.Mod(float64(i)*angleOr, 360)*10) / 10
+func placerSurSphere(questions []PostIt) []PostIt {
+	const angleOr = 137.508                                             // degrés
+	const amplitude = 0.55                                              // 1 = jusqu'aux pôles ; 0.55 = environ ±33°
+	arrondi := func(x float64) float64 { return math.Round(x*10) / 10 } // un chiffre après la virgule
+	places := slices.Clone(questions)
+	for i := range places {
+		y := (1 - 2*(float64(i)+0.5)/float64(len(places))) * amplitude
+		places[i].Index = i
+		places[i].Lat = arrondi(math.Asin(y) * 180 / math.Pi)
+		places[i].Lon = arrondi(math.Mod(float64(i)*angleOr, 360))
 	}
-	return lon, lat
+	return places
 }
 
 func faq(w http.ResponseWriter, r *http.Request) {
-	lon, lat := placerSurSphere(len(questionsVisiteurs))
-	postits := make([]PostIt, len(questionsVisiteurs))
-	for i, q := range questionsVisiteurs {
-		q.Index, q.Lon, q.Lat = i, lon[i], lat[i]
-		postits[i] = q
-	}
-	render(w, http.StatusOK, "faq.html", pageFAQ{
-		Base:    base(r, "FAQ", "faq"),
-		PostIts: postits,
-	})
+	render(w, http.StatusOK, "faq.html", pageFAQ{Base: base(r, "FAQ", "faq"), PostIts: postIts})
 }

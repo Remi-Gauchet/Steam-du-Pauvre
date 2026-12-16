@@ -45,27 +45,23 @@ func estFavori(id int) bool {
 }
 
 // modifierFavori ajoute (ajouter = true) ou retire un jeu, puis sauvegarde la liste dans le fichier.
-// Si la sauvegarde échoue, on annule le changement en mémoire pour rester cohérent avec le fichier.
+// On prépare la nouvelle liste à part : elle ne remplace l'ancienne que si la sauvegarde a réussi.
 func modifierFavori(id int, ajouter bool) error {
 	favorisMu.Lock()
 	defer favorisMu.Unlock()
-	avant := favoris[id]
+	nouveaux := maps.Clone(favoris)
 	if ajouter {
-		favoris[id] = true
+		nouveaux[id] = true
 	} else {
-		delete(favoris, id)
+		delete(nouveaux, id)
 	}
 	// Les identifiants toujours dans le même ordre : le fichier est lisible et stable.
 	// (append sur []int{} : une liste vide s'écrit [] et non null)
-	ids := append([]int{}, slices.Sorted(maps.Keys(favoris))...)
+	ids := append([]int{}, slices.Sorted(maps.Keys(nouveaux))...)
 	if err := ecrireJSON(fichierFavoris, ids); err != nil {
-		if avant {
-			favoris[id] = true
-		} else {
-			delete(favoris, id)
-		}
 		return err
 	}
+	favoris = nouveaux
 	return nil
 }
 
@@ -100,13 +96,7 @@ func basculerFavori(w http.ResponseWriter, r *http.Request) {
 
 	// Seul un jeu qui existe peut devenir favori (retirer est toujours permis).
 	if action == "ajouter" {
-		_, trouve, err := JeuParID(id)
-		if err != nil {
-			erreur(w, r, http.StatusBadGateway, "Impossible de récupérer les jeux pour le moment.")
-			return
-		}
-		if !trouve {
-			erreur(w, r, http.StatusNotFound, "Ce jeu n'existe pas dans le catalogue.")
+		if _, ok := jeuOuErreur(w, r, id); !ok {
 			return
 		}
 	}
@@ -122,9 +112,8 @@ func basculerFavori(w http.ResponseWriter, r *http.Request) {
 
 // pageFavoris : GET /favoris, la liste des jeux en favori.
 func pageFavoris(w http.ResponseWriter, r *http.Request) {
-	jeux, _, err := CollectionAvecJoueurs()
-	if err != nil {
-		erreur(w, r, http.StatusBadGateway, "Impossible de récupérer les jeux pour le moment.")
+	jeux, _, ok := jeuxOuErreur(w, r)
+	if !ok {
 		return
 	}
 	// jeux est déjà une copie : on peut la filtrer sur place.

@@ -41,6 +41,16 @@ type reponseCCU struct {
 	Series []jourCCU `json:"series"`
 }
 
+// Census : le nombre de joueurs d'un jeu (2e API : The Game Census).
+type Census struct {
+	Current    int    // joueurs en ce moment : ccu.latest
+	Peak       int    // pic sur 30 jours : ccu.peak_30d
+	Date       string // jour du dernier relevé, ex : "20/11" : ccu.latest_at
+	LibellePic string // ex : "Pic de la veille" ("" = "Pic sur 30 jours", la valeur de The Game Census)
+	DatePic    string // date ajoutée après le libellé du pic, ex : "27/11" ("" = rien)
+	Note       string // précision affichée sous le compteur, ex : "Toutes plateformes confondues" ("" = rien)
+}
+
 // DonneesCensus : tout ce que la fiche d'un jeu peut recevoir sur ses joueurs
 // (de The Game Census, ou de la Fortnite Data API pour Fortnite). La fiche l'intègre telle quelle.
 type DonneesCensus struct {

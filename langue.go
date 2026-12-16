@@ -3,7 +3,8 @@ package main
 // langue.go : le site en français ET en anglais (bonus B8 du sujet : ?lang=en).
 //
 // Comment ça marche (sans JavaScript, comme le thème clair/sombre) :
-//   - le choix est gardé dans un cookie "lang" posé par Go (route /langue), ou par ?lang=en dans l'adresse ;
+//   - le choix est gardé dans un cookie "lang" posé par Go (route /langue), ou par ?lang=en dans l'adresse
+//     (voir langueDe et avecLangue dans vues.go, à côté du thème qui marche pareil) ;
 //   - les textes du site sont écrits en FRANÇAIS dans les gabarits : {{t "Catalogue"}} ;
 //   - en anglais, t cherche le texte français dans la table "anglais" ci-dessous.
 //     Si le texte n'y est pas, on affiche le français : la page ne casse jamais.
@@ -11,47 +12,7 @@ package main
 // Pour ajouter un texte : l'écrire dans le gabarit avec {{t "..."}}, puis ajouter la ligne
 // "texte français": "English text" dans la table "anglais".
 
-import (
-	"net/http"
-	"strings"
-)
-
-// langueValide : seules deux langues existent.
-func langueValide(l string) bool { return l == "fr" || l == "en" }
-
-// langueDe retourne "fr" ou "en". Ordre : ?lang= dans l'adresse, puis le cookie, puis "fr" par défaut.
-func langueDe(r *http.Request) string {
-	if l := r.URL.Query().Get("lang"); langueValide(l) {
-		return l
-	}
-	if c, err := r.Cookie("lang"); err == nil && langueValide(c.Value) {
-		return c.Value
-	}
-	return "fr"
-}
-
-// handleLangue : /langue?lang=fr ou /langue?lang=en (le petit bouton EN/FR du haut de page).
-// Même principe que handleTheme : un cookie, puis retour sur la page où on était.
-func handleLangue(w http.ResponseWriter, r *http.Request) {
-	lang := r.URL.Query().Get("lang")
-	if !langueValide(lang) {
-		erreur(w, r, http.StatusBadRequest, "Langue invalide.")
-		return
-	}
-	poserCookie(w, "lang", lang)
-	http.Redirect(w, r, pagePrecedente(r), http.StatusSeeOther)
-}
-
-// avecLangue enveloppe tout le serveur : si l'adresse contient ?lang=en (ou fr),
-// on retient ce choix dans le cookie, pour que les pages suivantes restent dans cette langue.
-func avecLangue(suite http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if l := r.URL.Query().Get("lang"); langueValide(l) && r.URL.Path != "/langue" {
-			poserCookie(w, "lang", l)
-		}
-		suite.ServeHTTP(w, r)
-	})
-}
+import "strings"
 
 // Lang : "fr" ou "en" (Langue est vide quand on n'a rien rempli : français). Utilisable dans les gabarits : {{.Lang}}.
 func (b Base) Lang() string {

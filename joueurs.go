@@ -76,19 +76,24 @@ func sauvegarderJoueurs() {
 	}
 }
 
-// joueursDe fait UN appel à Census pour un jeu Steam.
-// Si Census répond 429, "attente" contient le temps qu'il demande d'attendre (sinon 0).
-func joueursDe(steamID int) (joueurs int, attente time.Duration, err error) {
-	var rep reponseJeu
-	err = getJSON(client, urlCensusJeu+strconv.Itoa(steamID), &rep)
-	if e, ok := estErreurHTTP(err, http.StatusTooManyRequests); ok {
-		attente = 3 * time.Second
-		if e.Attente > 0 {
-			attente = min(e.Attente, attenteMax)
+// joueursDe interroge Census pour un jeu Steam, jusqu'à essaisMax fois si Census demande de ralentir (erreur 429).
+// À chaque 429, la pause entre deux appels double (jusqu'à pauseMax) : *pause est partagée par toute la boucle.
+func joueursDe(steamID int, pause *time.Duration) (joueurs int, ok bool) {
+	for range essaisMax {
+		time.Sleep(*pause)
+		var rep reponseJeu
+		err := getJSON(client, urlCensusJeu+strconv.Itoa(steamID), &rep)
+		e, ralentir := estErreurHTTP(err, http.StatusTooManyRequests)
+		if !ralentir {
+			return rep.CCU.Latest, err == nil // réussi, ou autre erreur : inutile de réessayer ce jeu
 		}
-		return 0, attente, err
+		if *pause == pauseDepart { // la pause ne fait que grandir : ce message n'est écrit qu'une fois
+			log.Println("Joueurs : Census demande de ralentir, on réduit le rythme")
+		}
+		*pause = min(*pause*2, pauseMax)
+		time.Sleep(cmp.Or(min(e.Attente, attenteMax), 3*time.Second)) // le délai demandé par Census, sinon 3 s
 	}
-	return rep.CCU.Latest, 0, err
+	return 0, false
 }
 
 // aCharger : un jeu à interroger, avec de quoi savoir s'il est connu.
@@ -134,37 +139,16 @@ func rafraichirJoueurs() {
 
 	debut := time.Now()
 	pause := pauseDepart
-	prevenu := false // pour n'écrire qu'UN message quand Census demande de ralentir
-	echecs, charges := 0, 0
-
+	charges := 0
 	for _, jeu := range liste {
-		reussi := false
-		for essai := 0; essai < essaisMax && !reussi; essai++ {
-			time.Sleep(pause)
-			n, attente, err := joueursDe(jeu.steamID)
-			switch {
-			case err == nil:
-				publierJoueurs(jeu.idJeu, n) // les visiteurs voient ce jeu sans attendre la fin
-				reussi = true
-			case attente > 0: // 429 : Census demande de ralentir
-				if !prevenu {
-					log.Println("Joueurs : Census demande de ralentir, on réduit le rythme")
-					prevenu = true
-				}
-				pause = min(pause*2, pauseMax)
-				time.Sleep(attente)
-			default: // autre erreur : inutile de réessayer ce jeu
-				essai = essaisMax
-			}
+		n, ok := joueursDe(jeu.steamID, &pause)
+		if !ok {
+			continue
 		}
-
-		if reussi {
-			charges++
-			if charges%sauvegardeTous == 0 {
-				sauvegarderJoueurs() // sauvegarde en cours de route (la date reste l'ancienne)
-			}
-		} else {
-			echecs++
+		publierJoueurs(jeu.idJeu, n) // les visiteurs voient ce jeu sans attendre la fin
+		charges++
+		if charges%sauvegardeTous == 0 {
+			sauvegarderJoueurs() // sauvegarde en cours de route (la date reste l'ancienne)
 		}
 	}
 
@@ -172,7 +156,7 @@ func rafraichirJoueurs() {
 	joueursDate = time.Now() // même en cas d'échec : on réessaie plus tard, pas à chaque visite
 	joueursMu.Unlock()
 	sauvegarderJoueurs()
-	log.Printf("Joueurs : %d jeux sur %d chargés (%d échec(s)) en %s", charges, len(liste), echecs, time.Since(debut).Round(time.Second))
+	log.Printf("Joueurs : %d jeux sur %d chargés (%d échec(s)) en %s", charges, len(liste), len(liste)-charges, time.Since(debut).Round(time.Second))
 }
 
 // publierJoueurs enregistre le nombre de joueurs d'un jeu (visible tout de suite par les pages).
