@@ -129,12 +129,16 @@ input:focus,select:focus{border-color:var(--lien)}
 .btn-2{background:var(--nuit-3);color:var(--texte)}
 
 /* ----- Accueil ----- */
-.hero{display:grid;gap:2rem;grid-template-columns:1.2fr 1fr;align-items:center;margin-bottom:3rem}
+/* Espacement standard entre les sections de la page d'accueil :
+   une seule valeur à changer ici pour tout ajuster */
+:root{--ecart-section:3.5rem}
+main > section + section{margin-top:var(--ecart-section)}
+.hero{display:grid;gap:2rem;grid-template-columns:1.2fr 1fr;align-items:center}
 .hero p{font-size:1.5rem;color:var(--discret);max-width:34ch}
 .borne{padding:1.5rem;text-align:center;background:var(--ombre);border-color:var(--cyan)}
 .borne .label{font:.65rem var(--titre);color:var(--discret)}
 .compteur{font:clamp(1.2rem,3vw,2rem) var(--titre);white-space:nowrap;word-spacing:-.6em;color:var(--vert);text-shadow:0 0 12px rgba(93,255,122,.6);margin:.75rem 0}
-.stats{display:flex;gap:1rem;flex-wrap:wrap;margin-top:1.5rem}
+.stats{display:flex;gap:1rem;flex-wrap:wrap}
 .stat{flex:1;min-width:140px;padding:.75rem;text-align:center}
 .stat b{display:block;font:1rem var(--titre);color:var(--h2);margin-bottom:.4rem}
 
@@ -144,7 +148,7 @@ input:focus,select:focus{border-color:var(--lien)}
 @keyframes clignote{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.live::before{animation:none}}
 
-.chips{display:flex;flex-wrap:wrap;gap:.75rem;margin-bottom:2.5rem}.chip{font-size:1.25rem;padding:.15rem .8rem;text-decoration:none;color:var(--texte)}.chip:hover{background:var(--jaune);color:var(--ombre);border-color:var(--jaune)}
+.chips{display:flex;flex-wrap:wrap;gap:.75rem}.chip{font-size:1.25rem;padding:.15rem .8rem;text-decoration:none;color:var(--texte)}.chip:hover{background:var(--jaune);color:var(--ombre);border-color:var(--jaune)}
 
 /* ----- Catalogue ----- */
 .filtres{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));padding:1.25rem;margin-bottom:2rem}
