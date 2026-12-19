@@ -1,7 +1,11 @@
-package main
+// Package web est la couche du haut : elle reçoit les requêtes HTTP, appelle la couche metier,
+// puis remplit les gabarits HTML. C'est la seule couche qui connaît net/http et html/template.
+//
+// Elle n'importe QUE metier : jamais api ni stockage directement.
+package web
 
 // vues.go : les données que chaque page HTML attend, et la fonction qui affiche un gabarit.
-// La logique (recherche, filtres, tri, pagination, graphique) reste dans les autres fichiers.
+// La logique (recherche, filtres, tri, pagination) est dans la couche metier.
 
 import (
 	"bytes"
@@ -11,6 +15,8 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"SteamDuPauvre/internal/metier"
 )
 
 // Base : les trois champs que TOUTES les pages doivent envoyer (utilisés par layout.html).
@@ -28,14 +34,14 @@ type Base struct {
 type pageIndex struct {
 	Base
 	TotalGames int
-	Nouveautes []Jeu    // les jeux les plus récents (6 par exemple)
-	Populaires []Jeu    // les jeux les plus joués (vide tant que les joueurs ne sont pas chargés)
-	Batons     []Baton  // l'histogramme 3D des genres (voir histogramme.go)
+	Nouveautes []metier.Jeu // les jeux les plus récents (6 par exemple)
+	Populaires []metier.Jeu // les jeux les plus joués (vide tant que les joueurs ne sont pas chargés)
+	Batons     []Baton      // l'histogramme 3D des genres (voir histogramme.go)
 }
 
 type pageCatalogue struct {
 	Base
-	Resultat                           // les jeux de la page courante, numéro de page, liens précédent / suivant
+	metier.Resultat                    // les jeux de la page courante, numéro de page, liens précédent / suivant
 	PerPage                     int    // nombre de jeux par page choisi
 	PerPageChoices              []int  // {10, 20, 30}
 	Genre, Platform, Year, Sort string // valeurs choisies : le formulaire les garde
@@ -43,20 +49,37 @@ type pageCatalogue struct {
 	HasPlayers                  bool // true quand les jeux ont un nombre de joueurs (2e API) : ajoute le tri par joueurs
 }
 
+// DonneesCensus : les joueurs d'un jeu, prêts pour fiche.html (chiffres de la couche metier + courbe SVG).
+type DonneesCensus struct {
+	Census      *metier.Census // nil si pas de nombre de joueurs
+	ChartSVG    template.HTML  // vide si pas assez d'historique
+	Plus        *Extreme       // jour le plus joué (nil si pas de courbe)
+	Moins       *Extreme       // jour le moins joué (nil si pas de courbe)
+	TitreCourbe string         // titre du graphique ("" = titre habituel de The Game Census)
+	Absent      bool           // true seulement si le jeu n'est pas référencé par The Game Census
+}
+
+// donneesCensus dessine la courbe à partir des chiffres reçus de la couche metier.
+func donneesCensus(f metier.Frequentation) DonneesCensus {
+	d := DonneesCensus{Census: f.Census, TitreCourbe: f.TitreCourbe, Absent: f.Absent}
+	d.ChartSVG, d.Plus, d.Moins = courbeJours(f.Points)
+	return d
+}
+
 type pageFiche struct {
 	Base
-	DonneesCensus // joueurs, courbe, extrêmes, titre de la courbe, Absent (voir census.go)
-	Game          Jeu
-	Detail        *JeuDetail // nil si la route /api/game?id= a échoué : la fiche garde la description courte
-	EstFavori     bool       // true si le jeu est dans la liste de favoris : le cœur est alors rouge
-	LienBouton    string     // adresse du bouton du bas (Steam, Epic Games ou FreeToGame)
-	LibelleLien   string     // texte du bouton
+	DonneesCensus // joueurs, courbe, extrêmes, titre de la courbe, Absent (voir plus haut)
+	Game          metier.Jeu
+	Detail        *metier.JeuDetail // nil si la route /api/game?id= a échoué : la fiche garde la description courte
+	EstFavori     bool              // true si le jeu est dans la liste de favoris : le cœur est alors rouge
+	LienBouton    string            // adresse du bouton du bas (Steam, Epic Games ou FreeToGame)
+	LibelleLien   string            // texte du bouton
 }
 
 // vueFavoris : la page /favoris.
 type vueFavoris struct {
 	Base
-	Games []Jeu // les jeux en favori
+	Games []metier.Jeu // les jeux en favori
 }
 
 type pageErreur struct {
@@ -103,7 +126,7 @@ func render(w http.ResponseWriter, code int, nom string, data any) {
 	page := buf.Bytes()
 	// Des descriptions sont en cours de traduction : la page se recharge toute seule dans 2 secondes
 	// (sauf si la limite du jour de MyMemory est atteinte : ça ne servirait à rien).
-	if attente && code == http.StatusOK && !quotaBloque() {
+	if attente && code == http.StatusOK && !metier.QuotaBloque() {
 		page = bytes.Replace(page, []byte("</head>"), []byte("<meta http-equiv=\"refresh\" content=\"2\">\n</head>"), 1)
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -114,11 +137,6 @@ func render(w http.ResponseWriter, code int, nom string, data any) {
 // base remplit les champs communs à toutes les pages (thème et langue lus dans les cookies).
 func base(r *http.Request, titre, nav string) Base {
 	return Base{Titre: titre, Nav: nav, Theme: themeDe(r), Langue: langueDe(r)}
-}
-
-// erreur affiche la page "GAME OVER" avec le bon code HTTP (400, 404, 502...).
-func erreur(w http.ResponseWriter, r *http.Request, code int, message string) {
-	render(w, code, "erreur.html", pageErreur{Base: base(r, "Erreur", ""), Code: code, Message: message})
 }
 
 // ---------- Les choix du visiteur (thème et langue), gardés dans un cookie ----------
@@ -155,11 +173,11 @@ func poserCookie(w http.ResponseWriter, nom, valeur string) {
 
 // enregistrerChoix fabrique la route d'un bouton de choix : elle lit le paramètre de l'adresse,
 // le retient dans un cookie, puis renvoie le visiteur sur la page où il était.
-func enregistrerChoix(cookie, param, messageErreur string, valide func(string) bool) http.HandlerFunc {
+func enregistrerChoix(cookie, param string, errInvalide error, valide func(string) bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		v := r.URL.Query().Get(param)
 		if !valide(v) {
-			erreur(w, r, http.StatusBadRequest, messageErreur)
+			afficherErreur(w, r, errInvalide)
 			return
 		}
 		poserCookie(w, cookie, v)
@@ -168,13 +186,13 @@ func enregistrerChoix(cookie, param, messageErreur string, valide func(string) b
 }
 
 var (
-	handleTheme  = enregistrerChoix("theme", "mode", "Thème invalide.", themeValide)  // /theme?mode=light|dark
-	handleLangue = enregistrerChoix("lang", "lang", "Langue invalide.", langueValide) // /langue?lang=fr|en
+	HandleTheme  = enregistrerChoix("theme", "mode", ErrThemeInvalide, themeValide)  // /theme?mode=light|dark
+	HandleLangue = enregistrerChoix("lang", "lang", ErrLangueInvalide, langueValide) // /langue?lang=fr|en
 )
 
-// avecLangue enveloppe tout le serveur : si l'adresse contient ?lang=en (ou fr),
+// AvecLangue enveloppe tout le serveur : si l'adresse contient ?lang=en (ou fr),
 // on retient ce choix dans le cookie, pour que les pages suivantes restent dans cette langue.
-func avecLangue(suite http.Handler) http.Handler {
+func AvecLangue(suite http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if l := r.URL.Query().Get("lang"); langueValide(l) && r.URL.Path != "/langue" {
 			poserCookie(w, "lang", l)

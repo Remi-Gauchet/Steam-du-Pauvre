@@ -1,29 +1,21 @@
-package main
+package web
 
 // graphique.go : tout ce qui concerne le graphique des joueurs jour par jour (SVG dessiné par Go).
 //
-// Les fichiers qui ont des chiffres à tracer (census.go pour les jeux Steam, fortnite.go pour Fortnite)
-// n'ont qu'une chose à faire : construire une liste de pointJour et appeler courbeJours.
+// Les chiffres viennent de la couche api (The Game Census ou Fortnite Data API), déjà rangés
+// du plus ancien au plus récent : il suffit d'appeler courbeJours avec la liste de points.
 // Le dessin, les graduations et les deux jours extrêmes sont gérés ici.
 
 import (
 	"fmt"
 	"html/template"
 	"math"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
+
+	"SteamDuPauvre/internal/metier"
 )
-
-// maxJours : on affiche au plus un an d'historique.
-const maxJours = 365
-
-// pointJour : un jour de la courbe.
-type pointJour struct {
-	Date    time.Time
-	Joueurs float64 // nombre de joueurs ce jour-là (moyenne pour Census, pic pour Fortnite)
-}
 
 // Extreme : un jour remarquable de la courbe, déjà mis en forme pour l'affichage.
 type Extreme struct {
@@ -33,7 +25,7 @@ type Extreme struct {
 
 // courbeJours est la fonction à appeler : elle dessine la courbe et retrouve le jour le plus joué
 // et le jour le moins joué. S'il y a moins de 2 jours, le dessin est vide et les deux extrêmes valent nil.
-func courbeJours(points []pointJour) (svg template.HTML, plus, moins *Extreme) {
+func courbeJours(points []metier.PointJour) (svg template.HTML, plus, moins *Extreme) {
 	if len(points) < 2 || !points[len(points)-1].Date.After(points[0].Date) {
 		return "", nil, nil // moins de 2 jours différents : rien à relier
 	}
@@ -42,32 +34,8 @@ func courbeJours(points []pointJour) (svg template.HTML, plus, moins *Extreme) {
 }
 
 // nouvelExtreme met un jour en forme pour l'affichage.
-func nouvelExtreme(p pointJour) *Extreme {
+func nouvelExtreme(p metier.PointJour) *Extreme {
 	return &Extreme{Date: p.Date.Format("02/01"), Joueurs: espaces(int(math.Round(p.Joueurs)))}
-}
-
-// preparerPoints lit les dates, range les jours du plus ancien au plus récent
-// et ne garde que la dernière année.
-func preparerPoints(serie []jourCCU) []pointJour {
-	points := make([]pointJour, 0, len(serie))
-	for _, j := range serie {
-		t, err := time.Parse("2006-01-02", j.Date)
-		if err != nil {
-			continue // une ligne inattendue : on l'ignore
-		}
-		points = append(points, pointJour{Date: t, Joueurs: j.Avg})
-	}
-	trierPoints(points)
-
-	if len(points) > maxJours {
-		points = points[len(points)-maxJours:]
-	}
-	return points
-}
-
-// trierPoints range les jours du plus ancien au plus récent.
-func trierPoints(points []pointJour) {
-	slices.SortFunc(points, func(a, b pointJour) int { return a.Date.Compare(b.Date) })
 }
 
 // premiersDuMois retourne le 1er de chaque mois compris entre debut et fin (pour les graduations).
@@ -84,7 +52,7 @@ func premiersDuMois(debut, fin time.Time) []time.Time {
 }
 
 // indicesExtremes retourne la position du jour le plus joué et celle du jour le moins joué.
-func indicesExtremes(points []pointJour) (imax, imin int) {
+func indicesExtremes(points []metier.PointJour) (imax, imin int) {
 	for i, p := range points {
 		if p.Joueurs > points[imax].Joueurs {
 			imax = i
@@ -145,7 +113,7 @@ const (
 
 // graphiqueJours dessine la courbe jour par jour (au moins 2 jours différents : courbeJours le vérifie).
 // imax et imin : positions du jour le plus joué et du jour le moins joué.
-func graphiqueJours(points []pointJour, imax, imin int) template.HTML {
+func graphiqueJours(points []metier.PointJour, imax, imin int) template.HTML {
 	premierJour, dernierJour := points[0].Date, points[len(points)-1].Date
 	duree := dernierJour.Sub(premierJour).Hours()
 	jourMax, jourMin := points[imax], points[imin]
@@ -209,7 +177,7 @@ func graphiqueJours(points []pointJour, imax, imin int) template.HTML {
 
 	// Les deux extrêmes : le plus joué en vert, le moins joué en rouge.
 	extremes := []struct {
-		p       pointJour
+		p       metier.PointJour
 		yp      float64
 		couleur string
 	}{{jourMax, yMax, couleurVert}, {jourMin, yMin, couleurRouge}}
