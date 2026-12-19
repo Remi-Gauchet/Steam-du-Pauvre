@@ -68,25 +68,12 @@ func accueil(w http.ResponseWriter, r *http.Request) {
 		populaires = premiers(jeux, "joueurs", 6)
 	}
 
-	// Le genre le plus fourni : on compte les jeux par genre.
-	compte := map[string]int{}
-	topGenre := ""
-	for _, j := range jeux {
-		compte[j.Genre]++
-		if compte[j.Genre] > compte[topGenre] {
-			topGenre = j.Genre
-		}
-	}
-
-	listeGenres := distincts(jeux, genres)
 	render(w, http.StatusOK, "index.html", pageIndex{
-		Base:        base(r, "Accueil", "accueil"),
-		TotalGames:  len(jeux),
-		TotalGenres: len(listeGenres),
-		TopGenre:    topGenre,
-		Nouveautes:  premiers(jeux, "date", 6),
-		Populaires:  populaires,
-		Genres:      listeGenres,
+		Base:       base(r, "Accueil", "accueil"),
+		TotalGames: len(jeux),
+		Nouveautes: premiers(jeux, "date", 6),
+		Populaires: populaires,
+		Batons:     batonsGenres(jeux),
 	})
 }
 

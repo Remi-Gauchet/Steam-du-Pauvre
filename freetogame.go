@@ -34,6 +34,7 @@ func ChargerJeux() ([]Jeu, error) {
 	for i := range jeux {
 		j := &jeux[i]
 		j.Title, j.Genre, j.Platform = strings.TrimSpace(j.Title), strings.TrimSpace(j.Genre), strings.TrimSpace(j.Platform)
+		j.Genre = genreUnifie(j.Genre) // ex : "ARPG" devient "Action RPG" (voir histogramme.go)
 	}
 	return jeux, nil
 }

@@ -97,14 +97,11 @@ var anglais = map[string]string{
 	"Chiffre clé":                "Key figure",
 	"Jeux gratuits référencés":   "Free games listed",
 	"catalogue FreeToGame":       "FreeToGame catalogue",
-	"Quel est ton style de jeu?": "What is your play style?",
+	"Quel est ton style de jeu ?": "What is your play style?",
+	"jeu": "game", "jeux": "games",
 	"Nombre de jeux par genre":   "Number of games per genre",
 	"Dernières sorties":          "Latest releases",
 	"Les plus joués":             "Most played",
-	"Chiffres du catalogue":      "Catalogue figures",
-	"jeux gratuits":              "free games",
-	"genres":                     "genres",
-	"genre le plus fourni":       "biggest genre",
 
 	// --- catalogue ---
 	"Titre ou description": "Title or description",
