@@ -1,10 +1,10 @@
-package main
+package web
 
 // langue.go : le site en français ET en anglais (bonus B8 du sujet : ?lang=en).
 //
 // Comment ça marche (sans JavaScript, comme le thème clair/sombre) :
 //   - le choix est gardé dans un cookie "lang" posé par Go (route /langue), ou par ?lang=en dans l'adresse
-//     (voir langueDe et avecLangue dans vues.go, à côté du thème qui marche pareil) ;
+//     (voir langueDe et AvecLangue dans vues.go, à côté du thème qui marche pareil) ;
 //   - les textes du site sont écrits en FRANÇAIS dans les gabarits : {{t "Catalogue"}} ;
 //   - en anglais, t cherche le texte français dans la table "anglais" ci-dessous.
 //     Si le texte n'y est pas, on affiche le français : la page ne casse jamais.
@@ -12,7 +12,11 @@ package main
 // Pour ajouter un texte : l'écrire dans le gabarit avec {{t "..."}}, puis ajouter la ligne
 // "texte français": "English text" dans la table "anglais".
 
-import "strings"
+import (
+	"strings"
+
+	"SteamDuPauvre/internal/metier"
+)
 
 // Lang : "fr" ou "en" (Langue est vide quand on n'a rien rempli : français). Utilisable dans les gabarits : {{.Lang}}.
 func (b Base) Lang() string {
@@ -36,6 +40,31 @@ func traduitOuTel(table map[string]string, texte string) string {
 		return tr
 	}
 	return texte
+}
+
+// descriptionTraduite : ce que le gabarit affiche. En anglais : le texte tel quel.
+// En français : la traduction si on l'a, sinon l'original anglais en attendant (voir metier/traduction.go).
+// *attente passe à true si une traduction est en cours (voir render dans vues.go).
+func descriptionTraduite(lang, texte string, prioritaire bool, attente *bool) string {
+	if lang != "fr" {
+		return texte
+	}
+	fr, _, enCours := metier.TraduireDescription(texte, prioritaire)
+	if enCours {
+		*attente = true
+	}
+	return fr
+}
+
+// noteDescription : la petite phrase sous la description (vide en anglais).
+func noteDescription(lang, texte string) string {
+	if lang != "fr" || strings.TrimSpace(texte) == "" {
+		return ""
+	}
+	if _, ok, _ := metier.TraduireDescription(texte, true); ok {
+		return "Description traduite automatiquement (MyMemory)."
+	}
+	return "Traduction en cours ou indisponible : description d'origine en anglais. Recharge la page dans un instant."
 }
 
 // genresFr : nom d'un genre FreeToGame (en anglais) -> affichage en français.
@@ -93,15 +122,15 @@ var anglais = map[string]string{
 	// --- accueil ---
 	"Quel jeu gratuit va manger ta soirée ?":                                                              "Which free game will eat your evening?",
 	"Tous les jeux gratuits sur PC au même endroit : cherche, filtre et trouve le jeu qui te correspond.": "All the free PC games in one place: search, filter and find the game that suits you.",
-	"Voir le catalogue":          "See the catalogue",
-	"Chiffre clé":                "Key figure",
-	"Jeux gratuits référencés":   "Free games listed",
-	"catalogue FreeToGame":       "FreeToGame catalogue",
+	"Voir le catalogue":           "See the catalogue",
+	"Chiffre clé":                 "Key figure",
+	"Jeux gratuits référencés":    "Free games listed",
+	"catalogue FreeToGame":        "FreeToGame catalogue",
 	"Quel est ton style de jeu ?": "What is your play style?",
-	"jeu": "game", "jeux": "games",
-	"Nombre de jeux par genre":   "Number of games per genre",
-	"Dernières sorties":          "Latest releases",
-	"Les plus joués":             "Most played",
+	"jeu":                         "game", "jeux": "games",
+	"Nombre de jeux par genre": "Number of games per genre",
+	"Dernières sorties":        "Latest releases",
+	"Les plus joués":           "Most played",
 
 	// --- catalogue ---
 	"Titre ou description": "Title or description",

@@ -16,10 +16,35 @@ Site web qui fait découvrir des **jeux vidéo gratuits** et montre s'ils sont e
 ```bash
 git clone https://github.com/Remi-Gauchet/Steam-du-Pauvre.git
 cd Steam-du-Pauvre
-go run .
+go run ./cmd/serveur
 ```
 
+La commande se lance depuis la **racine du dépôt** : le serveur y lit les dossiers `templates/`, `static/` et `donnees/`.
+
 Puis ouvrir <http://localhost:8080>. `Ctrl+C` arrête le serveur.
+
+
+## Architecture
+
+Le code Go est rangé en **quatre couches**. Chaque couche n'appelle que celles du dessous :
+
+```
+cmd/serveur/main.go   démarrage du serveur et liste des routes
+internal/
+  web/        reçoit les requêtes HTTP, remplit les gabarits HTML (pages, langue, cookies, graphiques SVG)
+     ↓
+  metier/     les règles du site : recherche, filtres, tri, pagination, joueurs, favoris, traduction
+     ↓                ↓
+  api/        stockage/
+  appels aux API      lecture et écriture des fichiers JSON de donnees/
+  externes
+templates/    gabarits HTML
+static/       CSS et images
+```
+
+- `web` n'importe que `metier` : il ne parle jamais directement à une API ni à un fichier.
+- `metier` ne connaît ni le HTML ni les requêtes HTTP.
+- `api` et `stockage` ne prennent aucune décision : ils récupèrent ou enregistrent des données.
 
 
 ## Routes principales
@@ -27,6 +52,8 @@ Puis ouvrir <http://localhost:8080>. `Ctrl+C` arrête le serveur.
 - `/` — Accueil
 - `/catalogue` — Catalogue avec recherche, filtres, tri et pagination
 - `/jeu?id=...` — Fiche d'un jeu
+- `/favoris` — Liste des favoris (le cœur d'une fiche envoie `POST /favori`)
+- `/faq` — Questions fréquentes
 - `/a-propos` — Présentation de l'équipe
 
 
@@ -79,7 +106,7 @@ Quand la limite est atteinte, le site affiche la description d'origine en anglai
 
 ### Langue du site
 Le site existe en français et en anglais : bouton EN/FR en haut à droite, ou `?lang=en` dans l'adresse (le choix est gardé dans un cookie).
-Les textes sont dans les gabarits (français) et dans la table `anglais` de `langue.go`.
+Les textes sont dans les gabarits (français) et dans la table `anglais` de `internal/web/langue.go`.
 
 ## Limites connues
 

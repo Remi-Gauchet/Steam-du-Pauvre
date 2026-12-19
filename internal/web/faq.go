@@ -1,4 +1,4 @@
-package main
+package web
 
 // faq.go : la page « FAQ » (le globe de post-it). Les questions des visiteurs sont écrites ici,
 // et Go calcule la position de chaque post-it sur la sphère : le CSS n'a plus qu'à les afficher.
@@ -57,6 +57,7 @@ func placerSurSphere(questions []PostIt) []PostIt {
 	return places
 }
 
-func faq(w http.ResponseWriter, r *http.Request) {
+// FAQ : GET /faq.
+func FAQ(w http.ResponseWriter, r *http.Request) {
 	render(w, http.StatusOK, "faq.html", pageFAQ{Base: base(r, "FAQ", "faq"), PostIts: postIts})
 }
