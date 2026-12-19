@@ -138,9 +138,6 @@ main > section + section{margin-top:var(--ecart-section)}
 .borne{padding:1.5rem;text-align:center;background:var(--ombre);border-color:var(--cyan)}
 .borne .label{font:.65rem var(--titre);color:var(--discret)}
 .compteur{font:clamp(1.2rem,3vw,2rem) var(--titre);white-space:nowrap;word-spacing:-.6em;color:var(--vert);text-shadow:0 0 12px rgba(93,255,122,.6);margin:.75rem 0}
-.stats{display:flex;gap:1rem;flex-wrap:wrap}
-.stat{flex:1;min-width:140px;padding:.75rem;text-align:center}
-.stat b{display:block;font:1rem var(--titre);color:var(--h2);margin-bottom:.4rem}
 
 /* pastille « en ligne » */
 .live{display:inline-flex;align-items:center;gap:.5rem;color:var(--live)}

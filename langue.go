@@ -101,10 +101,6 @@ var anglais = map[string]string{
 	"Nombre de jeux par genre":   "Number of games per genre",
 	"Dernières sorties":          "Latest releases",
 	"Les plus joués":             "Most played",
-	"Chiffres du catalogue":      "Catalogue figures",
-	"jeux gratuits":              "free games",
-	"genres":                     "genres",
-	"genre le plus fourni":       "biggest genre",
 
 	// --- catalogue ---
 	"Titre ou description": "Title or description",

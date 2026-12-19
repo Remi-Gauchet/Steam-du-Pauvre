@@ -27,11 +27,10 @@ type Base struct {
 
 type pageIndex struct {
 	Base
-	TotalGames, TotalGenres int
-	TopGenre                string
-	Nouveautes              []Jeu    // les jeux les plus récents (6 par exemple)
-	Populaires              []Jeu    // les jeux les plus joués (vide tant que les joueurs ne sont pas chargés)
-	Genres                  []string // pour les boutons de genre
+	TotalGames int
+	Nouveautes []Jeu    // les jeux les plus récents (6 par exemple)
+	Populaires []Jeu    // les jeux les plus joués (vide tant que les joueurs ne sont pas chargés)
+	Genres     []string // pour les boutons de genre
 }
 
 type pageCatalogue struct {
