@@ -7,6 +7,7 @@ package metier
 // Les routes /favori et /favoris sont dans web/favoris.go.
 
 import (
+	"fmt"
 	"log"
 	"maps"
 	"slices"
@@ -43,6 +44,7 @@ func EstFavori(id int) bool {
 
 // ModifierFavori ajoute (ajouter = true) ou retire un jeu, puis sauvegarde la liste dans le fichier.
 // On prépare la nouvelle liste à part : elle ne remplace l'ancienne que si la sauvegarde a réussi.
+// Erreur possible : ErrFavoriNonEnregistre.
 func ModifierFavori(id int, ajouter bool) error {
 	favorisMu.Lock()
 	defer favorisMu.Unlock()
@@ -56,7 +58,7 @@ func ModifierFavori(id int, ajouter bool) error {
 	// (append sur []int{} : une liste vide s'écrit [] et non null)
 	ids := append([]int{}, slices.Sorted(maps.Keys(nouveaux))...)
 	if err := stockage.SauvegarderFavoris(ids); err != nil {
-		return err
+		return fmt.Errorf("%w : %w", ErrFavoriNonEnregistre, err)
 	}
 	favoris = nouveaux
 	return nil

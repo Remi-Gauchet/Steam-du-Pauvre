@@ -19,9 +19,8 @@ import (
 // ---------- Petits outils ----------
 
 const (
-	messageAPI = "Impossible de récupérer les jeux pour le moment."
-	anneeMin   = 1970
-	anneeMax   = 2100
+	anneeMin = 1970
+	anneeMax = 2100
 )
 
 // jeuxOuErreur retourne les jeux avec leur nombre de joueurs (voir metier.CollectionAvecJoueurs).
@@ -29,7 +28,7 @@ const (
 func jeuxOuErreur(w http.ResponseWriter, r *http.Request) (jeux []metier.Jeu, avecJoueurs, ok bool) {
 	jeux, avecJoueurs, err := metier.CollectionAvecJoueurs()
 	if err != nil {
-		erreur(w, r, http.StatusBadGateway, messageAPI)
+		afficherErreur(w, r, err) // metier.ErrCatalogueIndisponible : 502
 	}
 	return jeux, avecJoueurs, err == nil
 }
@@ -37,14 +36,11 @@ func jeuxOuErreur(w http.ResponseWriter, r *http.Request) (jeux []metier.Jeu, av
 // jeuOuErreur cherche un jeu par son identifiant. S'il est introuvable (404) ou si FreeToGame
 // ne répond pas (502), la page d'erreur est déjà envoyée et ok vaut false.
 func jeuOuErreur(w http.ResponseWriter, r *http.Request, id int) (metier.Jeu, bool) {
-	jeu, trouve, err := metier.JeuParID(id)
-	switch {
-	case err != nil:
-		erreur(w, r, http.StatusBadGateway, messageAPI)
-	case !trouve:
-		erreur(w, r, http.StatusNotFound, "Ce jeu n'existe pas dans le catalogue.")
+	jeu, err := metier.JeuParID(id)
+	if err != nil {
+		afficherErreur(w, r, err) // erreurs.go choisit 404 ou 502 selon l'erreur reçue
 	}
-	return jeu, err == nil && trouve
+	return jeu, err == nil
 }
 
 // lireCriteres lit et valide les paramètres de l'adresse.
@@ -106,7 +102,7 @@ func liensPagination(res *metier.Resultat, q url.Values) {
 // c'est ici qu'on renvoie la vraie erreur 404.
 func Accueil(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" {
-		erreur(w, r, http.StatusNotFound, "Cette adresse n'existe pas.")
+		afficherErreur(w, r, ErrPageInconnue)
 		return
 	}
 	jeux, avecJoueurs, ok := jeuxOuErreur(w, r)
@@ -137,7 +133,7 @@ func Catalogue(w http.ResponseWriter, r *http.Request) {
 	// 1. On lit et on vérifie ce que le visiteur a demandé.
 	c, ok := lireCriteres(q)
 	if !ok {
-		erreur(w, r, http.StatusBadRequest, "Un des paramètres de recherche est invalide.")
+		afficherErreur(w, r, ErrRechercheInvalide)
 		return
 	}
 
@@ -184,7 +180,7 @@ func Catalogue(w http.ResponseWriter, r *http.Request) {
 func Fiche(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.Atoi(r.URL.Query().Get("id"))
 	if err != nil {
-		erreur(w, r, http.StatusBadRequest, "L'identifiant du jeu est invalide.")
+		afficherErreur(w, r, ErrIDInvalide)
 		return
 	}
 	jeu, ok := jeuOuErreur(w, r, id)

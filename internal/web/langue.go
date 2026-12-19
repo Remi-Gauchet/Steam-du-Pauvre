@@ -226,4 +226,5 @@ var anglais = map[string]string{
 	"Le formulaire est invalide.":                      "The form is invalid.",
 	"La demande de favori est invalide.":               "The favourite request is invalid.",
 	"Impossible d'enregistrer le favori.":              "Unable to save the favourite.",
+	"Une erreur inattendue est survenue.":              "An unexpected error occurred.",
 }

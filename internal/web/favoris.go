@@ -5,7 +5,6 @@ package web
 // Tout est fait en Go, sans JavaScript : le cœur est un bouton de formulaire (POST /favori).
 
 import (
-	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -26,19 +25,19 @@ func pageDeRetour(retour string, id int) string {
 func BasculerFavori(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", http.MethodPost)
-		erreur(w, r, http.StatusMethodNotAllowed, "Cette adresse sert uniquement au bouton cœur.")
+		afficherErreur(w, r, ErrMethodeInterdite)
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 4096) // un formulaire de favori est minuscule
 	if err := r.ParseForm(); err != nil {
-		erreur(w, r, http.StatusBadRequest, "Le formulaire est invalide.")
+		afficherErreur(w, r, ErrFormulaireInvalide)
 		return
 	}
 
 	id, err := strconv.Atoi(r.PostForm.Get("id"))
 	action := r.PostForm.Get("action")
 	if err != nil || id <= 0 || (action != "ajouter" && action != "retirer") {
-		erreur(w, r, http.StatusBadRequest, "La demande de favori est invalide.")
+		afficherErreur(w, r, ErrFavoriInvalide)
 		return
 	}
 
@@ -50,8 +49,7 @@ func BasculerFavori(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := metier.ModifierFavori(id, action == "ajouter"); err != nil {
-		log.Println("Favoris : sauvegarde impossible :", err)
-		erreur(w, r, http.StatusInternalServerError, "Impossible d'enregistrer le favori.")
+		afficherErreur(w, r, err) // metier.ErrFavoriNonEnregistre : 500, écrite dans le terminal
 		return
 	}
 	// 303 : le navigateur revient sur la page en GET (un rafraîchissement ne renvoie pas le formulaire)

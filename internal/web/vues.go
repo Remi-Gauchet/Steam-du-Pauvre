@@ -139,11 +139,6 @@ func base(r *http.Request, titre, nav string) Base {
 	return Base{Titre: titre, Nav: nav, Theme: themeDe(r), Langue: langueDe(r)}
 }
 
-// erreur affiche la page "GAME OVER" avec le bon code HTTP (400, 404, 502...).
-func erreur(w http.ResponseWriter, r *http.Request, code int, message string) {
-	render(w, code, "erreur.html", pageErreur{Base: base(r, "Erreur", ""), Code: code, Message: message})
-}
-
 // ---------- Les choix du visiteur (thème et langue), gardés dans un cookie ----------
 
 func themeValide(v string) bool  { return v == "light" || v == "dark" }
@@ -178,11 +173,11 @@ func poserCookie(w http.ResponseWriter, nom, valeur string) {
 
 // enregistrerChoix fabrique la route d'un bouton de choix : elle lit le paramètre de l'adresse,
 // le retient dans un cookie, puis renvoie le visiteur sur la page où il était.
-func enregistrerChoix(cookie, param, messageErreur string, valide func(string) bool) http.HandlerFunc {
+func enregistrerChoix(cookie, param string, errInvalide error, valide func(string) bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		v := r.URL.Query().Get(param)
 		if !valide(v) {
-			erreur(w, r, http.StatusBadRequest, messageErreur)
+			afficherErreur(w, r, errInvalide)
 			return
 		}
 		poserCookie(w, cookie, v)
@@ -191,8 +186,8 @@ func enregistrerChoix(cookie, param, messageErreur string, valide func(string) b
 }
 
 var (
-	HandleTheme  = enregistrerChoix("theme", "mode", "Thème invalide.", themeValide)  // /theme?mode=light|dark
-	HandleLangue = enregistrerChoix("lang", "lang", "Langue invalide.", langueValide) // /langue?lang=fr|en
+	HandleTheme  = enregistrerChoix("theme", "mode", ErrThemeInvalide, themeValide)  // /theme?mode=light|dark
+	HandleLangue = enregistrerChoix("lang", "lang", ErrLangueInvalide, langueValide) // /langue?lang=fr|en
 )
 
 // AvecLangue enveloppe tout le serveur : si l'adresse contient ?lang=en (ou fr),

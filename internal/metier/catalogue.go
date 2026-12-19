@@ -10,6 +10,7 @@ package metier
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -25,6 +26,14 @@ type (
 	Census        = api.Census
 	PointJour     = api.PointJour
 	Frequentation = api.Frequentation
+)
+
+// Les erreurs que la couche metier peut renvoyer. La couche web choisit la page à afficher
+// pour chacune (voir web/erreurs.go) : ici, on dit seulement CE QUI s'est passé.
+var (
+	ErrCatalogueIndisponible = errors.New("catalogue FreeToGame indisponible") // l'API ne répond pas
+	ErrJeuIntrouvable        = errors.New("jeu introuvable")                   // l'identifiant n'est pas dans le catalogue
+	ErrFavoriNonEnregistre   = errors.New("favori non enregistré")             // le fichier favoris.json n'a pas pu être écrit
 )
 
 // Tris : les valeurs de tri acceptées dans l'adresse (?sort=...).
@@ -48,20 +57,29 @@ type Resultat struct {
 
 // Collection retourne la liste des jeux (depuis le cache de la couche api si elle est récente).
 // Attention : c'est la liste du cache, il ne faut jamais la modifier (voir CollectionAvecJoueurs).
+// En cas d'échec, l'erreur « enveloppe » ErrCatalogueIndisponible : errors.Is la reconnaît,
+// et le message garde le détail de l'API pour le terminal.
 func Collection() ([]Jeu, error) {
-	return api.Jeux()
+	jeux, err := api.Jeux()
+	if err != nil {
+		return nil, fmt.Errorf("%w : %w", ErrCatalogueIndisponible, err)
+	}
+	return jeux, nil
 }
 
 // JeuParID cherche un jeu précis dans la collection.
-// Retourne (jeu, true, nil) si trouvé, (Jeu{}, false, nil) si inconnu.
-func JeuParID(id int) (Jeu, bool, error) {
+// Erreurs possibles : ErrCatalogueIndisponible (l'API ne répond pas) ou ErrJeuIntrouvable.
+func JeuParID(id int) (Jeu, error) {
 	jeux, err := Collection()
+	if err != nil {
+		return Jeu{}, err
+	}
 	for _, j := range jeux {
 		if j.ID == id {
-			return j, true, nil
+			return j, nil
 		}
 	}
-	return Jeu{}, false, err
+	return Jeu{}, ErrJeuIntrouvable
 }
 
 // DetailParID retourne la description longue d'un jeu.
