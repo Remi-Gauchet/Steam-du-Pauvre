@@ -199,6 +199,27 @@ main > section + section{margin-top:var(--ecart-section)}
 .baton a:hover .bulle,.baton a:focus-visible .bulle{opacity:1;transform:translateX(-50%) translateZ(calc(var(--p)/2 + 20px)) rotateY(16deg) rotateX(12deg)}
 @media (prefers-reduced-motion:reduce){.face::before,.bulle{transition:none}}
 
+/* Sur téléphone et tablette (écran tactile : pas de survol possible), le graphique se couche :
+   une ligne par genre, le plus grand en haut. Nom du genre | barre | nombre de jeux.
+   Le HTML est le même : on retire seulement la 3D et on range les morceaux dans une grille.
+   La longueur de la barre vient de --r (de 0 à 1), calculée par Go. */
+@media (hover:none){
+  .histo-scene{display:block;width:auto;min-width:0;padding:.5rem 0 0;perspective:none}
+  .histo{flex-direction:column-reverse;align-items:stretch;gap:.35rem;padding:0;transform:none}
+  .histo::before,.histo::after{display:none}                  /* pas de socle */
+  .baton{width:auto;height:auto;transform-style:flat}
+  .baton a{position:static;display:grid;grid-template-columns:minmax(6rem,8rem) 1fr 6.75rem;
+    align-items:center;gap:.6rem;min-height:2.75rem;color:var(--texte);text-decoration:none}
+  .face.cote,.face.dessus{display:none}                       /* une seule face : la barre */
+  .face.devant{position:relative;grid-column:2;grid-row:1;justify-self:start;
+    width:calc(var(--r) * 100%);height:1.4rem;transform:none;
+    background:linear-gradient(to right,var(--bas),var(--haut))}
+  .bulle{display:contents}                                    /* son nom et son nombre deviennent des cases de la grille */
+  .bulle strong{grid-column:1;grid-row:1;font:1.15rem/1.1 var(--corps);color:var(--texte);white-space:normal}
+  .bulle span{grid-column:3;grid-row:1;font-size:1.15rem;color:var(--discret);text-align:right;white-space:nowrap}
+  .baton a:active .face::before{opacity:1}                   /* l'appui fait clignoter la barre en jaune */
+}
+
 /* ----- Catalogue ----- */
 .filtres{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));padding:1.25rem;margin-bottom:2rem}
 .filtres label{display:flex;flex-direction:column;gap:.35rem;color:var(--discret)}

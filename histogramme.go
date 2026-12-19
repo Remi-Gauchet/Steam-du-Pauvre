@@ -103,7 +103,9 @@ func batonsGenres(jeux []Jeu) []Baton {
 		// Le dégradé suit la diagonale : 0 en bas à gauche (bleu), 1 en haut à droite (violet).
 		bas := melange(x / 2)
 		haut := melange((x + y) / 2)
-		b.Style = template.HTMLAttr(fmt.Sprintf(`style="--h:%dpx;--l:%dpx;--bas:%s;--haut:%s"`, hauteur, largeur, bas, haut))
+		// --r : la longueur de la barre dans le graphique couché du téléphone, de 0 à 1 (voir style.css).
+		b.Style = template.HTMLAttr(fmt.Sprintf(`style="--h:%dpx;--l:%dpx;--r:%.3f;--bas:%s;--haut:%s"`,
+			hauteur, largeur, y, bas, haut))
 	}
 	return batons
 }
