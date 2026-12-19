@@ -52,8 +52,14 @@ func BasculerFavori(w http.ResponseWriter, r *http.Request) {
 		afficherErreur(w, r, err) // metier.ErrFavoriNonEnregistre : 500, écrite dans le terminal
 		return
 	}
+	retour := pageDeRetour(r.PostForm.Get("retour"), id)
+	// Après un ajout, on revient sur la fiche avec l'ancre #coeur-anime :
+	// le CSS (sélecteur :target) joue alors l'animation du cœur, toujours sans JavaScript.
+	if action == "ajouter" && strings.HasPrefix(retour, "/jeu?id=") {
+		retour += "#coeur-anime"
+	}
 	// 303 : le navigateur revient sur la page en GET (un rafraîchissement ne renvoie pas le formulaire)
-	http.Redirect(w, r, pageDeRetour(r.PostForm.Get("retour"), id), http.StatusSeeOther)
+	http.Redirect(w, r, retour, http.StatusSeeOther)
 }
 
 // PageFavoris : GET /favoris, la liste des jeux en favori.

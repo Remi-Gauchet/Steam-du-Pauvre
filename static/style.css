@@ -306,14 +306,39 @@ main > section + section{margin-top:var(--ecart-section)}
 .favoris-lien svg{width:14px;height:14px;flex:none;fill:var(--coeur-on);shape-rendering:crispEdges}
 .favoris-lien[aria-current="page"]{border-color:var(--jaune)}
 
-/* ----- Le cœur de la fiche (gris = pas favori, rouge = favori) ----- */
-.coeur-fiche{position:absolute;top:.6rem;right:.7rem;margin:0}
-.coeur{display:inline-flex;background:none;border:0;box-shadow:none;padding:.2rem;line-height:0;cursor:pointer}
+/* ----- Le cœur de la fiche (gris = pas favori, rouge = favori) -----
+   Cœur animé adapté de Uiverse.io (catraco, licence MIT) : voir CREDITS.md.
+   Pas de case à cocher ni de JavaScript : l'animation se joue quand la fiche revient
+   avec l'ancre #coeur-anime dans l'adresse (favoris.go l'ajoute après « ajouter aux favoris »),
+   grâce au sélecteur :target. scroll-margin-top évite que la page défile jusqu'au cœur. */
+.coeur-fiche{position:absolute;top:.6rem;right:.7rem;margin:0;scroll-margin-top:100vh}
+.coeur{position:relative;display:inline-flex;align-items:center;justify-content:center;width:50px;height:50px;
+  background:none;border:0;box-shadow:none;padding:0;line-height:0;cursor:pointer}
 .coeur:hover,.coeur:active{background:none;box-shadow:none;transform:none}
-.coeur svg{width:44px;height:44px;fill:var(--coeur-off);shape-rendering:crispEdges;
-  filter:drop-shadow(3px 3px 0 var(--ombre));transition:transform .1s steps(2)}
-.coeur:hover svg{transform:scale(1.12)}
-.coeur.est-favori svg{fill:var(--coeur-on)}
+.coeur svg{position:absolute;pointer-events:none}
+.coeur .svg-outline,.coeur .svg-filled{width:40px;height:40px;fill:var(--coeur-off);
+  filter:drop-shadow(3px 3px 0 var(--ombre));transition:transform .3s}
+.coeur:hover .svg-outline,.coeur:hover .svg-filled{transform:scale(1.12)}
+.coeur .svg-filled,.coeur .svg-celebrate{display:none}
+.coeur.est-favori .svg-outline,.coeur.est-favori .svg-filled{fill:var(--coeur-on)}
+.coeur.est-favori .svg-filled{display:block}
+.coeur .svg-celebrate{width:100px;height:100px;stroke:var(--coeur-on);fill:var(--coeur-on);stroke-width:2px}
+.coeur-fiche:target .coeur.est-favori .svg-filled{animation:coeur-rempli 1s}
+.coeur-fiche:target .coeur.est-favori .svg-celebrate{display:block;animation:coeur-fete .5s forwards}
+@keyframes coeur-rempli{
+  0%{transform:scale(0)}
+  25%{transform:scale(1.2)}
+  50%{transform:scale(1);filter:drop-shadow(3px 3px 0 var(--ombre)) brightness(1.5)}
+}
+@keyframes coeur-fete{
+  0%{transform:scale(0)}
+  50%{opacity:1;filter:brightness(1.5)}
+  100%{transform:scale(1.4);opacity:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .coeur-fiche:target .coeur.est-favori .svg-filled{animation:none}
+  .coeur-fiche:target .coeur.est-favori .svg-celebrate{display:none}
+}
 .intro-favoris{color:var(--discret);margin:0 0 1.5rem}
 
 /* ---------- Page FAQ : le globe de post-it (CSS pur, sans JavaScript) ----------
@@ -391,4 +416,4 @@ main > section + section{margin-top:var(--ecart-section)}
 @media (max-width:760px){
   .entete{display:block;padding:3.6rem 1rem 1.5rem}
   .logo img{width:clamp(180px,60vw,300px);margin:0 auto}
-}
+}
