@@ -54,6 +54,8 @@
   --texte:#1c1740; --discret:#5b5390; --lien:#0b5cad;
   --nuit-3:#d3c8f0; --champ-bg:#ffffff; --focus:#1c1740; --hover-bord:#c2185b;
 }
+/* Header uniquement : banderole diurne en thème clair (le footer garde la banderole claire) */
+:root[data-theme="light"] .entete{background-image:url("banderole-diurne.jpeg")}
 :root[data-theme="light"] .menu a:hover,
 :root[data-theme="light"] .menu a[aria-current="page"]{color:#c2185b;border-color:#c2185b}
 
@@ -64,6 +66,7 @@
     --texte:#1c1740; --discret:#5b5390; --lien:#0b5cad;
     --nuit-3:#d3c8f0; --champ-bg:#ffffff; --focus:#1c1740; --hover-bord:#c2185b;
   }
+  :root:not([data-theme]) .entete{background-image:url("banderole-diurne.jpeg")}
   :root:not([data-theme]) .menu a:hover,
   :root:not([data-theme]) .menu a[aria-current="page"]{color:#c2185b;border-color:#c2185b}
 }
@@ -91,7 +94,7 @@ main::before{content:"";position:fixed;inset:0;z-index:-1;opacity:.07;pointer-ev
 
 /* ----- En-tête : marquee de borne d'arcade ----- */
 .entete{position:relative;text-align:center;padding:1.5rem 1rem 1.25rem;
-  background:var(--ombre) url("banderole-sombre.jpeg") center/cover no-repeat}
+  background:var(--ombre) url("banderole-nocturne.jpg") center/cover no-repeat}
 .accueil-lien{position:absolute;top:1rem;left:1.25rem;width:36px;height:36px;color:var(--texte)}
 .accueil-lien:hover{color:var(--jaune)}
 .accueil-lien svg{width:100%;height:100%;fill:currentColor;shape-rendering:crispEdges}
@@ -417,3 +420,60 @@ main > section + section{margin-top:var(--ecart-section)}
   .entete{display:block;padding:3.6rem 1rem 1.5rem}
   .logo img{width:clamp(180px,60vw,300px);margin:0 auto}
 }
+
+/* ----- Header : grande banderole 16:9 -----
+   Le header grandit avec la largeur de l'écran (33vw ≈ 1/3 de la largeur),
+   pour montrer environ 60 % de la hauteur de l'image au lieu d'un tiers. */
+.entete{display:block;padding:0;min-height:max(20rem,33vw)}
+/* Le titre « Steam Du Pauvre » est dessiné dans la banderole :
+   le lien d'accueil est une zone invisible posée par-dessus. */
+.entete .logo{position:absolute;left:32%;top:37%;width:37%;height:32%;z-index:100}
+/* texte lu par les lecteurs d'écran, mais invisible à l'écran */
+.cache{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Menu en bas à gauche, recherche en bas à droite, sur un fond semi-transparent pour rester lisibles */
+.entete nav{position:absolute;left:1.25rem;bottom:1.5rem;z-index:100}
+.entete .recherche-rapide{position:absolute;right:1.25rem;bottom:1.5rem;z-index:100;
+  width:min(26rem,40vw);margin:0}
+@media (max-width:760px){
+  .entete{min-height:0;padding:3.6rem 1rem 1.5rem}
+  .entete .logo{position:static;display:block;width:auto;height:max(6rem,28vw)}
+  .entete nav,.entete .recherche-rapide{position:static;width:100%}
+  .entete .recherche-rapide{margin:1rem auto 0}
+}
+
+/* ----- Menu du header : chaque lien devient un bouton (même style que « EN/FR » et « Mode clair ») ----- */
+.entete .menu{gap:.75rem}
+.entete .menu a{display:inline-block;font:.6rem var(--titre);text-decoration:none;
+  padding:.65rem .9rem;background:var(--nuit-3);color:var(--texte);
+  border:4px solid var(--texte);box-shadow:4px 4px 0 var(--ombre)}
+/* survol : fond jaune, comme les autres boutons du header */
+:root .entete .menu a:hover{background:var(--jaune);color:#05030f;border-color:var(--texte)}
+/* page en cours : bordure et texte jaunes (rose en thème clair, règle plus haut) */
+.entete .menu a[aria-current="page"]{color:var(--jaune);border-color:var(--jaune)}
+
+/* ----- Header sur téléphone -----
+   Ligne 1 : Mode clair / Favoris / langue (en haut, comme avant).
+   Ligne 2 : le titre de la banderole au centre, avec une colonne de boutons de chaque côté
+             (Accueil + Catalogue à gauche, À propos + FAQ à droite).
+   Ligne 3 : la recherche. */
+@media (max-width:760px){
+  .entete{display:grid;grid-template-columns:1fr;row-gap:.75rem;padding:.6rem .6rem 1.5rem;
+    grid-template-areas:"options" "milieu" "recherche"}
+  .accueil-lien{display:none}                 /* le bouton « Accueil » le remplace */
+
+  .theme-switch{grid-area:options;position:static;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:.5rem}
+  .theme-toggle.langue-lien{align-self:center}
+
+  /* le menu et le titre partagent la même case : le menu est posé par-dessus le titre */
+  .entete .logo{grid-area:milieu}
+  .entete nav{grid-area:milieu;align-self:center;width:100%}
+  /* 2 colonnes : les boutons 1 et 2 à gauche, 3 et 4 à droite (grid-auto-flow:column remplit colonne par colonne) */
+  .entete .menu{display:grid;grid-template-rows:auto auto;grid-auto-flow:column;
+    justify-content:space-between;gap:.5rem;margin:0}
+  .entete .menu li:nth-child(n+3){justify-self:end}
+  /* l'espace vide entre les deux colonnes laisse passer le clic vers le titre (lien d'accueil) */
+  .entete nav,.entete .menu{pointer-events:none}
+  .entete .menu a{pointer-events:auto;font-size:.5rem;padding:.5rem .55rem;border-width:3px;box-shadow:3px 3px 0 var(--ombre)}
+
+  .entete .recherche-rapide{grid-area:recherche;margin:0}
+}
