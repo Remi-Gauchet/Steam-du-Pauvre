@@ -30,7 +30,7 @@ type pageIndex struct {
 	TotalGames int
 	Nouveautes []Jeu    // les jeux les plus récents (6 par exemple)
 	Populaires []Jeu    // les jeux les plus joués (vide tant que les joueurs ne sont pas chargés)
-	Genres     []string // pour les boutons de genre
+	Batons     []Baton  // l'histogramme 3D des genres (voir histogramme.go)
 }
 
 type pageCatalogue struct {

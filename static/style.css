@@ -145,7 +145,59 @@ main > section + section{margin-top:var(--ecart-section)}
 @keyframes clignote{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.live::before{animation:none}}
 
-.chips{display:flex;flex-wrap:wrap;gap:.75rem}.chip{font-size:1.25rem;padding:.15rem .8rem;text-decoration:none;color:var(--texte)}.chip:hover{background:var(--jaune);color:var(--ombre);border-color:var(--jaune)}
+/* ----- Histogramme 3D des genres (page d'accueil) -----
+   Go (histogramme.go) donne à chaque bâton quatre variables : --h (hauteur), --l (largeur), --bas et --haut (couleurs du dégradé).
+   Ici, on ne fait que dessiner : 3 faces visibles par bâton (devant, côté droit, dessus), en CSS 3D.
+   Les autres réglages sont dans .histo : profondeur des bâtons (--p), écart, angle de vue, couleur au survol. */
+.histo-cadre{overflow-x:auto;overflow-y:hidden}           /* petit écran : on fait défiler le graphique */
+.histo-scene{display:flex;justify-content:center;width:max-content;min-width:100%;
+  padding:6.5rem 3.5rem 5rem;perspective:1800px;perspective-origin:50% 15%}
+.histo{
+  --p:30px;                     /* profondeur des bâtons (la même pour tous) */
+  --survol:var(--jaune);        /* couleur au survol : à changer ici */
+  --duree:.45s;                 /* durée du changement de couleur */
+  position:relative;display:flex;align-items:flex-end;gap:14px;
+  list-style:none;margin:0;padding:0 1rem;
+  transform-style:preserve-3d;transform:rotateX(-12deg) rotateY(-16deg)}
+
+/* le socle sous les bâtons (plaque de verre, comme sur une étagère) */
+.histo::before,.histo::after{content:"";position:absolute;left:-1rem;right:-1rem;pointer-events:none}
+.histo::before{bottom:calc((var(--p) + 2.5rem)/-2);height:calc(var(--p) + 2.5rem);transform:rotateX(90deg);
+  background:linear-gradient(90deg,rgba(45,108,255,.45),rgba(186,72,255,.45));box-shadow:0 0 30px rgba(140,90,255,.35)}
+.histo::after{bottom:-10px;height:10px;transform:translateZ(calc((var(--p) + 2.5rem)/2));
+  background:linear-gradient(90deg,#2d6cff,#ba48ff);opacity:.85}
+
+.baton{position:relative;width:var(--l);height:var(--h);transform-style:preserve-3d}
+.baton a{position:absolute;inset:0;display:block;transform-style:preserve-3d;outline:none}
+
+/* les trois faces visibles */
+.face{position:absolute;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.face.devant{inset:0;transform:translateZ(calc(var(--p)/2));
+  background:linear-gradient(to top,var(--bas),var(--haut))}
+.face.cote{top:0;bottom:0;width:var(--p);left:calc(var(--l) - var(--p)/2);transform:rotateY(90deg);
+  background:linear-gradient(to top,var(--bas),var(--haut))}
+.face.dessus{left:0;width:var(--l);height:var(--p);top:calc(var(--p)/-2);transform:rotateX(90deg);background:var(--haut)}
+
+/* ::before = la couleur de survol (invisible au repos), ::after = l'ombre ou la lumière de la face */
+.face::before,.face::after{content:"";position:absolute;inset:0}
+.face::before{background:var(--survol);opacity:0;transition:opacity var(--duree) ease}
+.face.devant::after{background:linear-gradient(100deg,transparent 55%,rgba(255,255,255,.28) 62%,transparent 70%)}
+.face.cote::after{background:rgba(0,0,0,.32)}
+.face.dessus::after{background:rgba(255,255,255,.22)}
+.baton a:hover .face::before,.baton a:focus-visible .face::before{opacity:1}
+
+/* la petite étiquette au-dessus du bâton survolé : le genre en haut, le nombre de jeux en bas.
+   translateZ l'avance devant le bâton ; rotateY / rotateX annulent l'angle de vue de .histo :
+   l'étiquette reste bien de face (si on change l'angle de .histo, changer aussi ces deux valeurs). */
+.bulle{position:absolute;left:50%;bottom:calc(100% + 18px);display:flex;flex-direction:column;align-items:center;gap:.3rem;
+  padding:.5rem .75rem;white-space:nowrap;pointer-events:none;
+  background:#05030f;color:#f3efff;border:3px solid var(--survol);box-shadow:4px 4px 0 #05030f;
+  opacity:0;transform:translateX(-50%) translateZ(calc(var(--p)/2 + 20px)) rotateY(16deg) rotateX(12deg) translateY(8px);
+  transition:opacity var(--duree) ease,transform var(--duree) ease}
+.bulle strong{font:400 .6rem/1.4 var(--titre);color:var(--survol)}
+.bulle span{font-size:1.2rem;line-height:1}
+.baton a:hover .bulle,.baton a:focus-visible .bulle{opacity:1;transform:translateX(-50%) translateZ(calc(var(--p)/2 + 20px)) rotateY(16deg) rotateX(12deg)}
+@media (prefers-reduced-motion:reduce){.face::before,.bulle{transition:none}}
 
 /* ----- Catalogue ----- */
 .filtres{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));padding:1.25rem;margin-bottom:2rem}

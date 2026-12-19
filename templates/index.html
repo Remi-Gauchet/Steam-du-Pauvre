@@ -13,8 +13,28 @@
 </section>
 
 <section aria-labelledby="genres">
-  <h2 id="genres">{{t "Quel est ton style de jeu?"}}</h2>
-  <div class="chips">{{range .Genres}}<a class="tag chip" href="/catalogue?genre={{.}}">{{tg .}}</a>{{end}}</div>
+  <h2 id="genres">{{t "Quel est ton style de jeu ?"}}</h2>
+  {{/* Histogramme 3D : les calculs sont dans histogramme.go, le dessin et le survol dans style.css.
+       Chaque bâton est un lien vers le catalogue filtré sur son genre. */}}
+  <div class="histo-cadre">
+    <div class="histo-scene">
+      <ol class="histo" aria-label="{{t "Nombre de jeux par genre"}}">
+        {{range .Batons}}
+        <li class="baton" {{.Style}}>
+          <a href="/catalogue?genre={{.Genre}}">
+            <span class="face devant" aria-hidden="true"></span>
+            <span class="face cote" aria-hidden="true"></span>
+            <span class="face dessus" aria-hidden="true"></span>
+            <span class="bulle">
+              <strong>{{tg .Genre}}</strong>
+              <span>{{.Nombre}} {{if eq .Nombre 1}}{{t "jeu"}}{{else}}{{t "jeux"}}{{end}}</span>
+            </span>
+          </a>
+        </li>
+        {{end}}
+      </ol>
+    </div>
+  </div>
 </section>
 
 <section aria-labelledby="top">
