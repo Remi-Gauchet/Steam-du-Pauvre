@@ -1,4 +1,4 @@
-package main
+package metier
 
 // joueurs.go : le nombre de joueurs en ligne de chaque jeu (2e API : The Game Census).
 //
@@ -15,11 +15,12 @@ import (
 	"cmp"
 	"log"
 	"maps"
-	"net/http"
 	"slices"
-	"strconv"
 	"sync"
 	"time"
+
+	"SteamDuPauvre/internal/api"
+	"SteamDuPauvre/internal/stockage"
 )
 
 const (
@@ -29,9 +30,6 @@ const (
 	attenteMax     = 30 * time.Second       // on n'attend jamais plus longtemps qu'une 429
 	essaisMax      = 3                      // nombre d'essais pour un même jeu
 	sauvegardeTous = 20                     // on sauvegarde dans le fichier tous les 20 jeux chargés
-
-	fichierJoueurs  = dossierDonnees + "/joueurs.json"
-	fichierAmorcage = "cache/joueurs.json" // copie versionnée, lue si donnees/ n'existe pas encore
 )
 
 var (
@@ -41,23 +39,11 @@ var (
 	joueursEnCours bool            // true pendant qu'un rafraîchissement tourne (évite d'en lancer deux)
 )
 
-// sauvegardeJoueurs : ce qu'on écrit dans donnees/joueurs.json.
-type sauvegardeJoueurs struct {
-	Date    time.Time   `json:"date"`
-	Joueurs map[int]int `json:"joueurs"`
-}
-
-// chargerSauvegardeJoueurs relit le fichier au démarrage (s'il existe).
-func chargerSauvegardeJoueurs() {
-	var s sauvegardeJoueurs
-	chemin := fichierJoueurs
-	err := lireJSON(chemin, &s)
-	if err != nil { // pas de fichier (clone propre) : on lit la copie d'amorçage
-		chemin = fichierAmorcage
-		err = lireJSON(chemin, &s)
-	}
+// ChargerSauvegardeJoueurs relit le fichier au démarrage (s'il existe).
+func ChargerSauvegardeJoueurs() {
+	s, chemin, err := stockage.ChargerJoueurs()
 	if err != nil || len(s.Joueurs) == 0 {
-		return // aucun des deux : le site se remplira au premier rafraîchissement
+		return // aucun fichier : le site se remplira au premier rafraîchissement
 	}
 	joueursMu.Lock()
 	joueursParID = s.Joueurs
@@ -66,12 +52,12 @@ func chargerSauvegardeJoueurs() {
 	log.Println("Joueurs :", len(s.Joueurs), "jeux relus depuis", chemin)
 }
 
-// sauvegarderJoueurs écrit les données dans le fichier (voir ecrireJSON dans donnees.go).
+// sauvegarderJoueurs écrit les données dans le fichier (voir stockage/joueurs.go).
 func sauvegarderJoueurs() {
 	joueursMu.Lock()
-	s := sauvegardeJoueurs{Date: joueursDate, Joueurs: maps.Clone(joueursParID)}
+	s := stockage.SauvegardeJoueurs{Date: joueursDate, Joueurs: maps.Clone(joueursParID)}
 	joueursMu.Unlock()
-	if err := ecrireJSON(fichierJoueurs, s); err != nil {
+	if err := stockage.SauvegarderJoueurs(s); err != nil {
 		log.Println("Joueurs : sauvegarde impossible :", err)
 	}
 }
@@ -81,17 +67,16 @@ func sauvegarderJoueurs() {
 func joueursDe(steamID int, pause *time.Duration) (joueurs int, ok bool) {
 	for range essaisMax {
 		time.Sleep(*pause)
-		var rep reponseJeu
-		err := getJSON(client, urlCensusJeu+strconv.Itoa(steamID), &rep)
-		e, ralentir := estErreurHTTP(err, http.StatusTooManyRequests)
+		n, err := api.JoueursSteam(steamID)
+		attente, ralentir := api.DemandeDeRalentir(err)
 		if !ralentir {
-			return rep.CCU.Latest, err == nil // réussi, ou autre erreur : inutile de réessayer ce jeu
+			return n, err == nil // réussi, ou autre erreur : inutile de réessayer ce jeu
 		}
 		if *pause == pauseDepart { // la pause ne fait que grandir : ce message n'est écrit qu'une fois
 			log.Println("Joueurs : Census demande de ralentir, on réduit le rythme")
 		}
 		*pause = min(*pause*2, pauseMax)
-		time.Sleep(cmp.Or(min(e.Attente, attenteMax), 3*time.Second)) // le délai demandé par Census, sinon 3 s
+		time.Sleep(cmp.Or(min(attente, attenteMax), 3*time.Second)) // le délai demandé par Census, sinon 3 s
 	}
 	return 0, false
 }
@@ -117,7 +102,7 @@ func rafraichirJoueurs() {
 		log.Println("Joueurs :", err)
 		return
 	}
-	index, err := IndexCensus()
+	index, err := api.IndexCensus()
 	if err != nil {
 		log.Println("Joueurs :", err)
 		return
@@ -126,12 +111,12 @@ func rafraichirJoueurs() {
 	// La liste des jeux Steam, du plus connu au moins connu.
 	liste := []aCharger{}
 	for _, j := range jeux {
-		if estFortnite(j.Title) {
-			// Fortnite n'est pas sur Steam : son nombre de joueurs vient d'Epic Games (fortnite.go).
-			if d, ok := FortnitePourJeu(); ok {
-				publierJoueurs(j.ID, d.Census.Current)
+		if api.EstFortnite(j.Title) {
+			// Fortnite n'est pas sur Steam : son nombre de joueurs vient d'Epic Games (api/fortnite.go).
+			if f, ok := api.FortnitePourJeu(); ok {
+				publierJoueurs(j.ID, f.Census.Current)
 			}
-		} else if e, ok := index[normaliser(j.Title)]; ok {
+		} else if e, ok := index[api.Normaliser(j.Title)]; ok {
 			liste = append(liste, aCharger{idJeu: j.ID, steamID: e.AppID, avis: e.Avis})
 		}
 	}
@@ -166,9 +151,15 @@ func publierJoueurs(idJeu, n int) {
 	joueursMu.Unlock()
 }
 
-// lancerRafraichissementJoueurs démarre un rafraîchissement en arrière-plan.
+// PrechargerIndexCensus télécharge la liste des jeux de The Game Census, pour que la première fiche
+// consultée n'ait pas à l'attendre. À lancer avec « go » au démarrage.
+func PrechargerIndexCensus() {
+	_, _ = api.IndexCensus() // une erreur est déjà écrite dans le terminal par le cache
+}
+
+// LancerRafraichissementJoueurs démarre un rafraîchissement en arrière-plan.
 // Ne fait rien si les données sont récentes ou si un rafraîchissement est déjà en cours.
-func lancerRafraichissementJoueurs() {
+func LancerRafraichissementJoueurs() {
 	joueursMu.Lock()
 	defer joueursMu.Unlock()
 	if joueursEnCours || time.Since(joueursDate) < dureeJoueurs {
@@ -186,7 +177,7 @@ func CollectionAvecJoueurs() ([]Jeu, bool, error) {
 		return nil, false, err
 	}
 
-	lancerRafraichissementJoueurs() // sans effet si les données sont récentes
+	LancerRafraichissementJoueurs() // sans effet si les données sont récentes
 
 	copie := slices.Clone(jeux) // on ne touche jamais au cache de Collection()
 

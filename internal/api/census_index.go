@@ -1,10 +1,10 @@
-package main
+package api
 
 // census_index.go : l'index de The Game Census (games-index.csv).
 // Problème : The Game Census n'utilise pas les mêmes identifiants que FreeToGame.
 // Solution : on télécharge sa liste de jeux UNE fois par jour (puis on la garde en mémoire),
 // et on retrouve l'identifiant Steam (app_id) à partir du NOM du jeu FreeToGame.
-// Les données d'un jeu (joueurs, courbe) sont dans census.go.
+// Les données d'un jeu (joueurs, historique) sont dans census.go.
 
 import (
 	"encoding/csv"
@@ -26,17 +26,18 @@ var clientIndex = &http.Client{Timeout: 30 * time.Second}
 
 // La liste des jeux change peu : on la garde 24 h. Après un échec, on attend 5 minutes
 // (le téléchargement peut durer 30 secondes : on ne l'impose pas à chaque visiteur).
-var memoireIndex = nouvelleMemoire[int, map[string]entreeIndex]("Census (index)", 24*time.Hour, 5*time.Minute)
+var memoireIndex = nouvelleMemoire[int, map[string]EntreeIndex]("Census (index)", 24*time.Hour, 5*time.Minute)
 
-type entreeIndex struct {
+// EntreeIndex : un jeu de l'index de The Game Census.
+type EntreeIndex struct {
 	AppID   int
 	Gratuit bool
 	Avis    int // avis positifs + négatifs : sert à départager deux jeux de même nom
 }
 
-// normaliser met un titre sous une forme comparable :
+// Normaliser met un titre sous une forme comparable :
 // "Counter-Strike 2" et "COUNTER STRIKE 2™" deviennent tous les deux "counter strike 2".
-func normaliser(titre string) string {
+func Normaliser(titre string) string {
 	var b strings.Builder
 	separe := false
 	for _, r := range strings.ToLower(titre) {
@@ -53,7 +54,7 @@ func normaliser(titre string) string {
 
 // meilleure dit si a doit être préféré à b quand deux jeux ont le même nom.
 // FreeToGame ne liste que des jeux gratuits : on préfère donc la version gratuite, puis la plus connue.
-func meilleure(a, b entreeIndex) bool {
+func meilleure(a, b EntreeIndex) bool {
 	if a.Gratuit != b.Gratuit {
 		return a.Gratuit
 	}
@@ -61,7 +62,7 @@ func meilleure(a, b entreeIndex) bool {
 }
 
 // chargerIndex télécharge et lit le CSV.
-func chargerIndex() (map[string]entreeIndex, error) {
+func chargerIndex() (map[string]EntreeIndex, error) {
 	resp, err := ouvrir(clientIndex, urlCensusIndex)
 	if err != nil {
 		return nil, err
@@ -95,7 +96,7 @@ func chargerIndex() (map[string]entreeIndex, error) {
 		return ligne[i]
 	}
 
-	index := map[string]entreeIndex{}
+	index := map[string]EntreeIndex{}
 	for {
 		ligne, err := lecteur.Read()
 		if err == io.EOF {
@@ -110,13 +111,13 @@ func chargerIndex() (map[string]entreeIndex, error) {
 		}
 
 		id, err := strconv.Atoi(champ(ligne, "app_id"))
-		cle := normaliser(champ(ligne, "name"))
+		cle := Normaliser(champ(ligne, "name"))
 		if err != nil || cle == "" {
 			continue
 		}
 		pos, _ := strconv.Atoi(champ(ligne, "total_positive"))
 		neg, _ := strconv.Atoi(champ(ligne, "total_negative"))
-		e := entreeIndex{AppID: id, Gratuit: champ(ligne, "is_free") == "true", Avis: pos + neg}
+		e := EntreeIndex{AppID: id, Gratuit: champ(ligne, "is_free") == "true", Avis: pos + neg}
 
 		if ancienne, existe := index[cle]; !existe || meilleure(e, ancienne) {
 			index[cle] = e
@@ -130,18 +131,18 @@ func chargerIndex() (map[string]entreeIndex, error) {
 }
 
 // IndexCensus retourne l'index depuis la mémoire s'il est récent, sinon le retélécharge.
-func IndexCensus() (map[string]entreeIndex, error) {
+func IndexCensus() (map[string]EntreeIndex, error) {
 	return memoireIndex.obtenir(0, chargerIndex)
 }
 
 // entreeCensus cherche un jeu FreeToGame dans l'index, par son titre.
 // err != nil : l'index est indisponible. trouve == false : le jeu n'est pas sur Steam.
-func entreeCensus(titre string) (e entreeIndex, trouve bool, err error) {
+func entreeCensus(titre string) (e EntreeIndex, trouve bool, err error) {
 	index, err := IndexCensus()
 	if err != nil {
-		return entreeIndex{}, false, err
+		return EntreeIndex{}, false, err
 	}
-	e, trouve = index[normaliser(titre)]
+	e, trouve = index[Normaliser(titre)]
 	return e, trouve, nil
 }
 

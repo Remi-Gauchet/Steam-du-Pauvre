@@ -1,8 +1,8 @@
-package main
+package web
 
 // histogramme.go : le graphique en bâtons 3D de la page d'accueil (un bâton par genre).
 //
-// Go fait tous les calculs : compter les jeux de chaque genre, ranger les bâtons du plus petit
+// Go fait tous les calculs : compter les jeux de chaque genre (metier.CompteParGenre), ranger les bâtons du plus petit
 // au plus grand, calculer leur hauteur et leurs couleurs.
 // Le dessin en 3D, le changement de couleur et la petite étiquette au survol sont faits en CSS
 // (section « Histogramme 3D » de style.css) : aucun JavaScript.
@@ -14,26 +14,9 @@ import (
 	"math"
 	"slices"
 	"strings"
+
+	"SteamDuPauvre/internal/metier"
 )
-
-// genresFusionnes : genres de FreeToGame qui veulent dire la même chose -> nom que l'on garde.
-// La fusion est faite dès le chargement des jeux (voir ChargerJeux dans freetogame.go) :
-// le graphique, le filtre du catalogue et les fiches affichent donc tous le même genre.
-// Pour fusionner deux autres genres, il suffit d'ajouter une ligne ici.
-var genresFusionnes = map[string]string{
-	"ARPG":        "Action RPG", // ARPG = Action RPG en abrégé
-	"Card":        "Card Game",  // affiché « Jeu de cartes » en français (voir genresFr dans langue.go)
-	"Action Game": "Action",
-	"MMOARPG":     "MMORPG", // un MMO action-RPG reste un MMORPG
-}
-
-// genreUnifie retourne le nom gardé pour un genre (le genre lui-même s'il n'a pas de doublon).
-func genreUnifie(genre string) string {
-	if nom, ok := genresFusionnes[genre]; ok {
-		return nom
-	}
-	return genre
-}
 
 // Taille des bâtons, en pixels. Le plus grand genre mesure hauteurMax × largeurMax.
 //
@@ -65,14 +48,9 @@ type Baton struct {
 }
 
 // batonsGenres compte les jeux de chaque genre et retourne les bâtons, du moins haut au plus haut.
-func batonsGenres(jeux []Jeu) []Baton {
-	// 1. Compter les jeux de chaque genre.
-	compte := map[string]int{}
-	for _, j := range jeux {
-		if j.Genre != "" {
-			compte[j.Genre]++
-		}
-	}
+func batonsGenres(jeux []metier.Jeu) []Baton {
+	// 1. Compter les jeux de chaque genre (règle du catalogue : couche metier).
+	compte := metier.CompteParGenre(jeux)
 
 	// 2. Une liste de bâtons, et le plus grand nombre (pour l'échelle).
 	batons := make([]Baton, 0, len(compte))
