@@ -47,18 +47,19 @@
   --coeur-off:#8f89b5;
   color:var(--texte);
 }
-/* Header et footer : banderole diurne en thème clair */
+/* Header et footer en thème clair : couleurs de texte foncées.
+   Le footer prend la banderole diurne (le header a sa propre image, plus bas) */
+:root[data-theme="light"] .pied{background-image:url("banderole-diurne.jpeg")}
 :root[data-theme="light"] .entete,
 :root[data-theme="light"] .pied{
-  background-image:url("banderole-diurne.jpeg");
   --texte:#1c1740; --discret:#5b5390; --lien:#0b5cad;
   --nuit-3:#d3c8f0; --champ-bg:#ffffff; --focus:#1c1740; --hover-bord:#c2185b;
 }
 
 @media (prefers-color-scheme: light){
+  :root:not([data-theme]) .pied{background-image:url("banderole-diurne.jpeg")}
   :root:not([data-theme]) .entete,
   :root:not([data-theme]) .pied{
-    background-image:url("banderole-diurne.jpeg");
     --texte:#1c1740; --discret:#5b5390; --lien:#0b5cad;
     --nuit-3:#d3c8f0; --champ-bg:#ffffff; --focus:#1c1740; --hover-bord:#c2185b;
   }
@@ -87,7 +88,7 @@ h3{font-size:.75rem}
 main{flex:1;padding:2.5rem 0 3.5rem;position:relative}
 
 /* ----- En-tête : marquee de borne d'arcade ----- */
-.entete{position:relative;text-align:center;padding:1.5rem 1rem 1.25rem;
+.entete{position:relative;text-align:center;
   background:var(--ombre) url("banderole-sombre-sanslogo.jpeg") center/cover no-repeat}
 /* Thème clair : banderole sans logo (le footer garde la banderole diurne, règles en haut du fichier) */
 :root[data-theme="light"] .entete{background-image:url("banderole-claire-sanslogo.jpeg")}
@@ -124,13 +125,7 @@ main{flex:1;padding:2.5rem 0 3.5rem;position:relative}
 .accueil-lien{position:absolute;top:1rem;left:1.25rem;width:36px;height:36px;color:var(--texte)}
 .accueil-lien:hover{color:var(--jaune)}
 .accueil-lien svg{width:100%;height:100%;fill:currentColor;shape-rendering:crispEdges}
-.logo{display:inline-flex;align-items:center;gap:1.25rem;text-decoration:none;
-  font:2rem/1.2 var(--titre);color:var(--texte);text-shadow:4px 4px 0 var(--rose)}
-.logo b{font-weight:400;color:var(--jaune)}
-.logo svg{width:88px;height:64px;shape-rendering:crispEdges;fill:var(--vert);filter:drop-shadow(4px 4px 0 var(--rose))}
-.menu{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem 1.5rem;list-style:none;margin:1.25rem 0 0;padding:0;font:.65rem var(--titre)}
-.menu a{color:var(--texte);text-decoration:none;padding:.4rem .2rem;border-bottom:4px solid transparent}
-.menu a:hover,.menu a[aria-current="page"]{color:var(--jaune);border-color:var(--jaune)}
+.menu{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem 1.5rem;list-style:none;margin:0;padding:0;font:.65rem var(--titre)}
 /* guirlande de pastilles : remplace la couture du cuir */
 .entete::after,.pied::before{content:"";position:absolute;left:0;right:0;height:8px;
   background:repeating-linear-gradient(90deg,var(--jaune) 0 8px,transparent 8px 24px,var(--rose) 24px 32px,transparent 32px 48px);
@@ -143,7 +138,7 @@ main{flex:1;padding:2.5rem 0 3.5rem;position:relative}
 /* ----- Recherche rapide ----- */
 .recherche-rapide{position:relative}
 .recherche-rapide input{flex:1;min-width:0}
-.entete .recherche-rapide{display:flex;margin:1.25rem auto 0;max-width:560px}
+.entete .recherche-rapide{display:flex;max-width:560px}
 
 /* ----- Boutons et champs ----- */
 .pix{border:4px solid var(--texte);box-shadow:6px 6px 0 var(--ombre);background:var(--nuit-2)}
@@ -316,10 +311,6 @@ main > section + section{margin-top:var(--ecart-section)}
 
 /* ----- Bouton thème clair / sombre : deux liens, un seul visible ----- */
 .theme-switch{position:absolute;top:1rem;right:1.25rem;display:flex;flex-direction:column;align-items:stretch;gap:.6rem;text-align:center}
-.theme-toggle{display:inline-block;font:.55rem var(--titre);text-decoration:none;
-  padding:.55rem .7rem;background:var(--nuit-3);color:var(--texte);border:4px solid var(--texte);
-  box-shadow:4px 4px 0 var(--ombre)}
-.theme-toggle:hover{background:var(--jaune);color:#05030f}
 .theme-switch .vers-sombre{display:none}
 :root[data-theme="light"] .theme-switch .vers-clair{display:none}
 :root[data-theme="light"] .theme-switch .vers-sombre{display:inline-block}
@@ -327,14 +318,7 @@ main > section + section{margin-top:var(--ecart-section)}
   :root:not([data-theme]) .theme-switch .vers-clair{display:none}
   :root:not([data-theme]) .theme-switch .vers-sombre{display:inline-block}
 }
-@media (max-width:760px){
-  .entete{padding-top:3.6rem}
-  .theme-switch{top:.6rem;right:.6rem;flex-direction:row;align-items:center;gap:.5rem}
-  .accueil-lien{top:.6rem;left:.6rem}
-}
 
-/* ----- Petit bouton de langue (EN / FR), sous « Voir mes favoris » ----- */
-.theme-toggle.langue-lien{align-self:flex-end}
 .note-trad{font-size:.85rem;opacity:.7;margin-top:.5rem}
 
 /* ---------- FAQ (page À propos) : questions dépliables, sans JavaScript ---------- */
@@ -345,9 +329,7 @@ main > section + section{margin-top:var(--ecart-section)}
 .faq details p{margin:.5rem 0 .75rem;padding:.5rem 0 .5rem .5rem}
 
 /* ----- Bouton « Voir mes favoris » (sous le bouton de thème) ----- */
-.favoris-lien{display:inline-flex;align-items:center;justify-content:center;gap:.5rem}
 .favoris-lien svg{width:14px;height:14px;flex:none;fill:var(--coeur-on);shape-rendering:crispEdges}
-.favoris-lien[aria-current="page"]{border-color:var(--jaune)}
 
 /* ----- Le cœur de la fiche (gris = pas favori, rouge = favori) -----
    Cœur animé adapté de Uiverse.io (catraco, licence MIT) : voir CREDITS.md.
@@ -439,29 +421,6 @@ main > section + section{margin-top:var(--ecart-section)}
   .postit,.postit:active{position:static;transform:none;max-width:100%;width:100%}
 }
 
-/* ----- En-tête : logo à gauche, menu + recherche au centre ----- */
-.entete{
-  display:grid;
-  grid-template-columns:auto 1fr;
-  grid-template-rows:1fr 1fr;
-  grid-template-areas:"logo menu" "logo recherche";
-  align-items:center;
-  column-gap:2rem;
-  padding:1.25rem 20rem 1.5rem 4.5rem;
-}
-.logo{grid-area:logo;display:block}
-.logo{position:relative;z-index:100}
-.logo img{display:block;width:clamp(200px,30vw,480px);height:auto;aspect-ratio:2.1/1;object-fit:cover;image-rendering:auto}
-.entete nav{grid-area:menu;align-self:end}
-.entete .menu{margin:0}
-.entete .recherche-rapide{grid-area:recherche;align-self:start;width:100%;margin:1rem auto 0}
-
-@media (max-width:760px){
-  .entete{display:block;padding:3.6rem 1rem 1.5rem}
-  .logo img{width:clamp(180px,60vw,300px);margin:0 auto}
-}
-
-
 /* ----- Header : grande banderole 16:9 -----
    Le header grandit avec la largeur de l'écran (33vw ≈ 1/3 de la largeur),
    pour montrer environ 60 % de la hauteur de l'image au lieu d'un tiers. */
@@ -476,10 +435,9 @@ main > section + section{margin-top:var(--ecart-section)}
 .entete .recherche-rapide{position:absolute;right:1.25rem;bottom:1.5rem;z-index:100;
   width:min(26rem,40vw);margin:0}
 @media (max-width:760px){
-  .entete{min-height:0;padding:3.6rem 1rem 1.5rem}
+  .entete{min-height:0}
   .entete .logo{position:static;display:block;width:auto;height:max(6rem,28vw)}
   .entete nav,.entete .recherche-rapide{position:static;width:100%}
-  .entete .recherche-rapide{margin:1rem auto 0}
 }
 
 /* ----- Header sur téléphone -----
@@ -492,7 +450,7 @@ main > section + section{margin-top:var(--ecart-section)}
     grid-template-areas:"options" "milieu" "recherche"}
   .accueil-lien{display:none}                 /* le bouton « Accueil » le remplace */
 
-  .theme-switch{grid-area:options;position:static;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:.5rem}
+  .theme-switch{grid-area:options;position:static;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:.5rem}
   .theme-toggle.langue-lien{align-self:center}
 
   /* le menu et le titre partagent la même case : le menu est posé par-dessus le titre */
@@ -500,7 +458,7 @@ main > section + section{margin-top:var(--ecart-section)}
   .entete nav{grid-area:milieu;align-self:center;width:100%}
   /* 2 colonnes : les boutons 1 et 2 à gauche, 3 et 4 à droite (grid-auto-flow:column remplit colonne par colonne) */
   .entete .menu{display:grid;grid-template-rows:auto auto;grid-auto-flow:column;
-    justify-content:space-between;gap:.5rem;margin:0}
+    justify-content:space-between;gap:.5rem}
   .entete .menu li:nth-child(n+3){justify-self:end}
   /* l'espace vide entre les deux colonnes laisse passer le clic vers le titre (lien d'accueil) */
   .entete nav,.entete .menu{pointer-events:none}
@@ -512,9 +470,10 @@ main > section + section{margin-top:var(--ecart-section)}
 /* ----- Boutons néon (inspiré de cssbuttons-io sur Uiverse.io) -----
    Au repos : néon BLEU (le bleu des tubes de la banderole).
    Survol ET page actuelle : néon ROSE allumé (le rose du triangle du logo), fond jaune.
+   Le champ de recherche utilise les mêmes règles : il s'allume quand on clique dedans (:focus).
    Pour changer une couleur, il suffit de modifier les variables ci-dessous. */
-.menu a,
-.theme-toggle{
+/* Couleurs du néon : valables pour tout le header (menu, boutons de droite, recherche) */
+.entete{
   /* néon bleu (repos) */
   --bleu-coeur:#dff4ff;              /* centre du tube, presque blanc */
   --bleu-tube:#3cc4f0;               /* le bleu du tube */
@@ -525,7 +484,11 @@ main > section + section{margin-top:var(--ecart-section)}
   --rose-halo:rgba(225,70,235,.75);
   /* intérieur du bouton */
   --neon-fond:#1a1240;
+}
 
+.menu a,
+.theme-toggle,
+.entete .recherche-rapide input{
   position:relative;
   display:inline-block;
   padding:.8em 1.4em;
@@ -561,7 +524,8 @@ main > section + section{margin-top:var(--ecart-section)}
 .menu a:hover,
 .menu a[aria-current="page"],
 .theme-toggle:hover,
-.theme-toggle[aria-current="page"]{
+.theme-toggle[aria-current="page"],
+.entete .recherche-rapide input:focus{
   color:#05030f;
   background:var(--jaune);
   border-color:var(--rose-coeur);
@@ -583,8 +547,40 @@ main > section + section{margin-top:var(--ecart-section)}
              inset 0 0 .4em .2em var(--rose-tube);
 }
 
-/* Le menu : un peu plus d'espace, sinon les halos se chevauchent */
-.menu{gap:1rem 1.5rem}
+/* EN/FR : plus petit que les autres, calé à droite sous « Voir mes favoris » */
+.theme-toggle.langue-lien{align-self:flex-end;font-size:.45rem;padding:.6em .9em;border-width:.2em}
 
-/* EN/FR reste plus petit que les autres */
-.theme-toggle.langue-lien{font-size:.45rem;padding:.6em .9em;border-width:.2em}
+/* ----- Barre de recherche du header ----- */
+/* le champ garde la police du texte (VT323), plus lisible pour écrire */
+/* Les tailles du néon sont en « em » : elles grandiraient avec cette police plus grosse.
+   On les redonne ici en « rem » pour que le champ ait le même trait que les boutons. */
+.entete .recherche-rapide input{font:1.35rem var(--corps);padding:.35em .8em;cursor:text;
+  border-width:.15rem;border-radius:.6rem;
+  box-shadow:0 0 .36rem .12rem var(--bleu-tube),
+             0 0 1.5rem .36rem var(--bleu-halo),
+             inset 0 0 .36rem .12rem var(--bleu-tube)}
+.entete .recherche-rapide input:focus{
+  box-shadow:0 0 .36rem .12rem var(--rose-tube),
+             0 0 1.5rem .72rem var(--rose-halo),
+             inset 0 0 .36rem .12rem var(--rose-tube)}
+.entete .recherche-rapide input::placeholder{color:var(--bleu-tube);opacity:.8}
+/* champ actif : le néon rose remplace le contour jaune du focus */
+.entete .recherche-rapide input:focus{outline:none}
+.entete .recherche-rapide input:focus::placeholder{color:#05030f;opacity:.5}
+
+/* La loupe : posée sur le côté droit du champ (marge négative = elle recouvre la fin du champ),
+   sans cadre ni fond : seul le trait de la loupe est visible. */
+.entete .recherche-rapide input{padding-right:2.9rem}
+.entete .recherche-rapide button{flex:none;align-self:center;width:2rem;height:2rem;margin-left:-2.5rem;padding:0;
+  position:relative;z-index:1;   /* toujours au-dessus du champ, même quand le filtre est retiré */
+  background:none;border:0;box-shadow:none;border-radius:0;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--bleu-coeur);cursor:pointer;
+  filter:drop-shadow(0 0 .25rem var(--bleu-tube));transition:color .3s,filter .3s}
+.entete .recherche-rapide button svg{width:1.3rem;height:1.3rem;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+/* survol : la loupe s'allume en rose */
+.entete .recherche-rapide button:hover{background:none;color:var(--rose-coeur);filter:drop-shadow(0 0 .3rem var(--rose-tube))}
+/* champ actif (fond jaune) : la loupe devient foncée pour rester lisible */
+.entete .recherche-rapide:focus-within button{color:#05030f;filter:none}
+/* au clic, la loupe ne se décale pas (le style général des boutons la déplace de 4px) */
+.entete .recherche-rapide button:active{transform:none;box-shadow:none}

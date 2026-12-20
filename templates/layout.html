@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=16">
+  <link rel="stylesheet" href="/static/style.css?v=18">
 </head>
 <body>
 <header class="entete">
@@ -27,7 +27,9 @@
   </nav>
   <form class="recherche-rapide" id="fq" action="/catalogue" method="get" role="search" autocomplete="off">
     <input id="hq" type="search" name="q" value="{{.Query}}" placeholder="{{t "Chercher un jeu…"}}" aria-label="{{t "Rechercher un jeu"}}" maxlength="50">
-    <button type="submit">GO</button>
+    <button type="submit" aria-label="{{t "Lancer la recherche"}}" title="{{t "Lancer la recherche"}}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>
+    </button>
   </form>
   <div class="theme-switch">
     <a class="theme-toggle vers-clair" href="/theme?mode=light">{{t "Mode clair"}}</a>
