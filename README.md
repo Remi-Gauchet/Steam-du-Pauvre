@@ -26,25 +26,7 @@ Puis ouvrir <http://localhost:8080>. `Ctrl+C` arrête le serveur.
 
 ## Architecture
 
-Le code Go est rangé en **quatre couches**. Chaque couche n'appelle que celles du dessous :
-
-```
-cmd/serveur/main.go   démarrage du serveur et liste des routes
-internal/
-  web/        reçoit les requêtes HTTP, remplit les gabarits HTML (pages, langue, cookies, graphiques SVG)
-     ↓
-  metier/     les règles du site : recherche, filtres, tri, pagination, joueurs, favoris, traduction
-     ↓                ↓
-  api/        stockage/
-  appels aux API      lecture et écriture des fichiers JSON de donnees/
-  externes
-templates/    gabarits HTML
-static/       CSS et images
-```
-
-- `web` n'importe que `metier` : il ne parle jamais directement à une API ni à un fichier.
-- `metier` ne connaît ni le HTML ni les requêtes HTTP.
-- `api` et `stockage` ne prennent aucune décision : ils récupèrent ou enregistrent des données.
+Le code est organisé en quatre couches (web, metier, api, stockage) : voir [ARCHITECTURE.md](ARCHITECTURE.md).
 
 
 ## Routes principales
@@ -118,5 +100,9 @@ Les textes sont dans les gabarits (français) et dans la table `anglais` de `int
 
 ### Équipe
 
-- **Rémi** : Backend Go. Intégration des API et fonctionnalités du catalogue.
-- **Valentin** : FrontEnd. Interface HTML/CSS, pages du site et thème clair/sombre.
+- **Rémi** : Backend Go. Intégration des API. Filtres. Manipulation des données, graphique et histogramme. 
+- **Valentin** : FrontEnd, conceptualisation du site. Interface HTML/CSS. Thème clair/sombre. API traductrice. Favoris. 
+
+### Crédits
+
+Les éléments repris d'autres auteurs (et leur licence) sont listés dans [CREDITS.md](CREDITS.md).
