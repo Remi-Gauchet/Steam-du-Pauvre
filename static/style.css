@@ -47,26 +47,23 @@
   --coeur-off:#8f89b5;
   color:var(--texte);
 }
-/* Header et footer : banderole claire en thème clair */
+/* Header et footer : banderole diurne en thème clair */
 :root[data-theme="light"] .entete,
 :root[data-theme="light"] .pied{
-  background-image:url("banderole-claire.jpeg");
+  background-image:url("banderole-diurne.jpeg");
   --texte:#1c1740; --discret:#5b5390; --lien:#0b5cad;
   --nuit-3:#d3c8f0; --champ-bg:#ffffff; --focus:#1c1740; --hover-bord:#c2185b;
 }
-/* Header uniquement : banderole diurne en thème clair (le footer garde la banderole claire) */
-:root[data-theme="light"] .entete{background-image:url("banderole-diurne.jpeg")}
 :root[data-theme="light"] .menu a:hover,
 :root[data-theme="light"] .menu a[aria-current="page"]{color:#c2185b;border-color:#c2185b}
 
 @media (prefers-color-scheme: light){
   :root:not([data-theme]) .entete,
   :root:not([data-theme]) .pied{
-    background-image:url("banderole-claire.jpeg");
+    background-image:url("banderole-diurne.jpeg");
     --texte:#1c1740; --discret:#5b5390; --lien:#0b5cad;
     --nuit-3:#d3c8f0; --champ-bg:#ffffff; --focus:#1c1740; --hover-bord:#c2185b;
   }
-  :root:not([data-theme]) .entete{background-image:url("banderole-diurne.jpeg")}
   :root:not([data-theme]) .menu a:hover,
   :root:not([data-theme]) .menu a[aria-current="page"]{color:#c2185b;border-color:#c2185b}
 }
@@ -266,10 +263,24 @@ main > section + section{margin-top:var(--ecart-section)}
 .erreur .code{font:4rem var(--titre);color:var(--rose);text-shadow:6px 6px 0 var(--ombre)}
 
 /* ----- Pied de page ----- */
-.pied{position:relative;background:var(--ombre) url("banderole-sombre.jpeg") center/cover no-repeat;padding:1.5rem 1rem 1.25rem;text-align:center;color:var(--discret);font-size:1.1rem}
-.pied .logo-mini{display:inline-flex;align-items:center;gap:.75rem;color:var(--texte);font-size:1.2rem}
-.pied .logo-mini svg{width:32px;height:24px;fill:var(--vert);shape-rendering:crispEdges}
+/* Fond : bas de la banderole (nocturne en sombre, diurne en clair — règles en haut du fichier).
+   Logo à gauche, sur toute la hauteur du footer ; textes centrés à droite. */
+.pied{position:relative;display:flex;align-items:center;gap:1.5rem;
+  background:var(--ombre) url("banderole-nocturne.jpg") center bottom/cover no-repeat;
+  padding:14px 1.25rem 6px;color:var(--discret);font-size:1.1rem}
+/* position + z-index:100 : le logo passe au-dessus des lignes CRT (body::after, z-index:99) */
+.pied .logo-pied{flex:none;height:clamp(5.5rem,9vw,8rem);width:auto;max-width:none;image-rendering:auto;position:relative;z-index:100}
+/* panneau semi-transparent derrière le texte pour qu'il reste lisible sur la grille */
+.pied .pied-texte{flex:1;text-align:center;padding:.5rem 1rem;background:rgba(5,3,15,.6)}
+:root[data-theme="light"] .pied .pied-texte{background:rgba(255,255,255,.65)}
+@media (prefers-color-scheme: light){:root:not([data-theme]) .pied .pied-texte{background:rgba(255,255,255,.65)}}
+.pied .copyright{color:var(--texte);font-size:1.2rem}
 .pied p{margin:.35rem 0 0}
+@media (max-width:600px){
+  /* footer plus haut que large : on agrandit l'image pour ne garder que son bas */
+  .pied{flex-direction:column;gap:.5rem;padding-bottom:1rem;background-size:auto 300%}
+  .pied .logo-pied{height:5rem}
+}
 
 @media (max-width:760px){
   .hero,.fiche-tete{grid-template-columns:1fr}

@@ -7,12 +7,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=12">
+  <link rel="stylesheet" href="/static/style.css?v=13">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="invader" viewBox="0 0 11 8"><path d="M2 0h1v1h1v1h3V1h1V0h1v1h-1v1h1v1h1v3h-1v1h-1V6h-1v1H8V6H3v1H2V6H1v1H0V3h1V2h1V1H2zM3 3v1h1V3zm4 0v1h1V3z" fill-rule="evenodd"/></symbol>
-</svg>
 <header class="entete">
   <a class="accueil-lien" href="/" aria-label="{{t "Retour à l'accueil"}}">
     <svg viewBox="0 0 9 8" aria-hidden="true"><path d="M4 0h1v1h1v1h1v1h1v1h1v1H8v3H6V5H3v3H1V5H0V4h1V3h1V2h1V1h1z"/></svg>
@@ -49,8 +46,11 @@
 {{define "footer"}}
 </main>
 <footer class="pied">
-  <span class="logo-mini"><svg viewBox="0 0 11 8" aria-hidden="true"><use href="#invader"/></svg>© 2026 STEAM du pauvre · CampusLink Explorer</span>
+  <img class="logo-pied" src="/static/logo-steamdupauvre.png" width="1536" height="1024" alt="logo STEAM du pauvre">
+  <div class="pied-texte">
+  <span class="copyright">© 2026 STEAM du pauvre</span>
   <p>{{t "Données :"}} <a href="https://www.freetogame.com">FreeToGame</a>{{if .AvecCensus}} {{t "et"}} <a href="https://thegamecensus.com">The Game Census (thegamecensus.com)</a>, {{t "licence CC BY 4.0"}}{{end}}{{if .AvecFortnite}} {{t "et"}} <a href="https://dev.epicgames.com/documentation/fortnite/using-fortnite-data-api-in-fortnite">Fortnite Data API (Epic Games)</a>{{end}}.{{if eq .Lang "fr"}} {{t "Descriptions traduites automatiquement avec"}} <a href="https://mymemory.translated.net">MyMemory</a>.{{end}}</p>
+  </div>
 </footer>
 </body>
 </html>
