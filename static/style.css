@@ -99,11 +99,29 @@ main{flex:1;padding:2.5rem 0 3.5rem;position:relative}
   :root:not([data-theme]) .entete{background-image:url("banderole-claire-sanslogo.jpeg")}
 }
 /* Logo néon posé PAR-DESSUS les lignes CRT (body::after, z-index:99).
-   logo-neon-calque.png a exactement le format de la banderole (2688×1512) avec le logo à sa place :
-   comme il utilise le même « center/cover » que le fond, il reste toujours aligné, à n'importe quelle taille d'écran.
+   Les calques ont exactement le format de la banderole (2688×1512) avec le logo à sa place :
+   comme ils utilisent le même « center/cover » que le fond, ils restent toujours alignés, à n'importe quelle taille d'écran.
+   Deux couches : le néon allumé par-dessus, le néon éteint (tube sombre) dessous.
+   Allumé, le tube lumineux recouvre entièrement le tube sombre ; la couche du dessous sert aussi à précharger l'image.
    pointer-events:none : les clics traversent le calque (menu, recherche, lien d'accueil). */
 .entete::before{content:"";position:absolute;inset:0;z-index:100;pointer-events:none;
-  background:url("logo-neon-calque.png") center/cover no-repeat;image-rendering:auto}
+  background:url("logo-neon-calque.png") center/cover no-repeat,
+             url("logo-neon-eteint-calque.png") center/cover no-repeat;
+  image-rendering:auto;
+  animation:neon-clignote 10s steps(1,end) infinite}
+/* Clignotement de néon : toutes les 10 s, le logo s'éteint et se rallume deux fois de suite.
+   Éteint = on retire la couche allumée, il ne reste que le tube sombre.
+   steps(1,end) : pas de fondu, chaque état tient jusqu'à l'étape suivante (coupure nette, comme un vrai tube).
+   Sur 10 s, 1 % = 100 ms. */
+@keyframes neon-clignote{
+  0%  {background-image:url("logo-neon-calque.png"),url("logo-neon-eteint-calque.png")}  /* allumé de 0 à 9 s */
+  90% {background-image:url("logo-neon-eteint-calque.png")}                              /* éteint  100 ms */
+  91% {background-image:url("logo-neon-calque.png"),url("logo-neon-eteint-calque.png")}  /* rallumé 100 ms */
+  92% {background-image:url("logo-neon-eteint-calque.png")}                              /* éteint  100 ms */
+  93% {background-image:url("logo-neon-calque.png"),url("logo-neon-eteint-calque.png")}  /* rallumé jusqu'à la fin */
+  100%{background-image:url("logo-neon-calque.png"),url("logo-neon-eteint-calque.png")}
+}
+@media (prefers-reduced-motion:reduce){.entete::before{animation:none}}
 /* Les boutons du haut passent au-dessus du calque du logo (sur téléphone, il les recouvrait),
    comme le menu et la recherche qui ont déjà z-index:100 */
 .entete .theme-switch,.entete .accueil-lien{z-index:100}
