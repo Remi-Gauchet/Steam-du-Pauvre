@@ -618,3 +618,106 @@ body.cadre-coeur::before,body.cadre-coeur::after{content:none}
 .entete .recherche-rapide:focus-within button{color:#05030f;filter:none}
 /* au clic, la loupe ne se décale pas (le style général des boutons la déplace de 4px) */
 .entete .recherche-rapide button:active{transform:none;box-shadow:none}
+
+/* ===== VERRE DÉPOLI (frosted glass) =====
+   Deux recettes, rangées dans des variables pour pouvoir les régler à un seul endroit :
+   - verre CLAIR  : cartes de jeux + bloc « À propos du jeu »
+   - verre NOIR   : bloc des filtres du catalogue + bloc « Fiche du jeu » + graphique des joueurs
+   Le verre est transparent : en thème clair, c'est le fond clair qui transparaît, il s'éclaircit donc tout seul.
+   Placé en fin de fichier pour passer devant les styles « pixel » (.pix, .carte, .joueurs…) définis plus haut. */
+:root{
+  --verre-rayon:20px;
+  --verre-flou:blur(16px) saturate(150%);
+  /* verre clair */
+  --verre-clair-fond:linear-gradient(135deg,rgba(255,255,255,.20),rgba(255,255,255,.05));
+  /* verre noir */
+  --verre-sombre-fond:linear-gradient(135deg,rgba(0,0,0,.62),rgba(0,0,0,.50));
+  /* Épaisseur du verre : lumière qui entre par le haut-gauche, reflet plus faible en bas-droite,
+     léger halo intérieur le long des bords + ombre douce portée */
+  --verre-ombre:0 12px 32px rgba(0,0,0,.40),
+                inset 0 0 0 1px rgba(255,255,255,.12),
+                inset 2px 2px 1px rgba(255,255,255,.22),
+                inset -2px -2px 1px rgba(255,255,255,.08),
+                inset 0 0 18px rgba(255,255,255,.14),
+                inset 6px 6px 16px rgba(255,255,255,.08);
+  /* Arête lumineuse : très brillante dans les coins éclairés, irisée (cyan / rose) le long des bords */
+  --verre-arete:linear-gradient(135deg,
+                rgba(255,255,255,1) 0%,
+                rgba(190,240,255,.70) 14%,
+                rgba(255,255,255,.28) 38%,
+                rgba(255,255,255,.22) 62%,
+                rgba(255,190,235,.65) 86%,
+                rgba(255,255,255,.95) 100%);
+}
+
+.carte,
+.bloc,
+.filtres,
+.joueurs{
+  position:relative;
+  border:0;
+  border-radius:var(--verre-rayon);
+  -webkit-backdrop-filter:var(--verre-flou);  /* Safari */
+  backdrop-filter:var(--verre-flou);          /* floute ce qui est DERRIÈRE le bloc */
+  box-shadow:var(--verre-ombre);
+}
+/* L'arête lumineuse : un cadre en dégradé de 2px dessiné par un pseudo-élément.
+   Astuce : le dégradé remplit tout le pseudo-élément, puis le masque "exclude" en retire l'intérieur
+   (la zone de contenu, sans le padding) : il ne reste que le liseré du bord. */
+.carte::before,
+.bloc::before,
+.filtres::before,
+.joueurs::before{
+  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  border-radius:inherit;padding:2px;
+  background:var(--verre-arete);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+}
+
+/* --- Verre clair --- */
+.carte,
+.bloc:not(.graph){background:var(--verre-clair-fond)}
+
+/* --- Verre noir --- */
+.filtres,
+.joueurs,
+.bloc.graph{background:var(--verre-sombre-fond)}
+/* Le verre noir garde un texte clair, même en thème clair, pour rester lisible
+   (.joueurs le faisait déjà, voir « Ces surfaces restent sombres » en haut du fichier) */
+.filtres,
+.bloc.graph{
+  --texte:#f3efff; --discret:#c9c1f0; --champ-bg:#05030f; --lien:#3df5ff; --focus:#ffd84a; --nuit-3:#2c2460;
+  --h2:#ffd84a; --live:#5dff7a; --rouge:#ff5a6e;
+  color:var(--texte);
+}
+/* le graphique laisse voir le verre au lieu de son fond noir plein */
+.bloc.graph svg{background:transparent}
+
+/* --- Cartes de jeux : détails --- */
+.carte{
+  overflow:hidden;                            /* l'image suit les coins arrondis */
+  transition:transform .25s ease,box-shadow .25s ease;
+}
+.carte:hover{
+  transform:translateY(-4px);
+  box-shadow:0 18px 42px rgba(0,0,0,.5),
+             inset 1px 1px 0 rgba(255,255,255,.5),
+             inset -1px -1px 0 rgba(255,255,255,.15),
+             inset 0 0 16px rgba(255,255,255,.16),
+             inset 3px 3px 10px rgba(255,255,255,.12);
+}
+.carte img{border-bottom:1px solid rgba(255,255,255,.3)}
+/* étiquettes (genre, plateforme) en petites pastilles de verre */
+.carte .tag{
+  border-radius:999px;padding:0 .65rem;
+  background:rgba(255,255,255,.10);
+  border:1px solid rgba(255,255,255,.30);
+}
+
+/* Navigateur sans backdrop-filter : on rend le verre plus opaque pour que le texte reste lisible */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .carte,.bloc:not(.graph){background:var(--nuit-2)}
+  .filtres,.joueurs,.bloc.graph{background:rgba(0,0,0,.88)}
+}
