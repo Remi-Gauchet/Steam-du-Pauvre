@@ -100,7 +100,7 @@ main{flex:1;padding:2.5rem 0 3.5rem;position:relative}
    comme ils utilisent le même « center/cover » que le fond, ils restent toujours alignés, à n'importe quelle taille d'écran.
    Deux couches : le néon allumé par-dessus, le néon éteint (tube sombre) dessous.
    Allumé, le tube lumineux recouvre entièrement le tube sombre ; la couche du dessous sert aussi à précharger l'image.
-   pointer-events:none : les clics traversent le calque (menu, recherche, lien d'accueil). */
+   pointer-events:none : les clics traversent le calque (menu, recherche, boutons). */
 .entete::before{content:"";position:absolute;inset:0;z-index:100;pointer-events:none;
   background:url("logo-neon-calque.png") center/cover no-repeat,
              url("logo-neon-eteint-calque.png") center/cover no-repeat;
@@ -121,10 +121,7 @@ main{flex:1;padding:2.5rem 0 3.5rem;position:relative}
 @media (prefers-reduced-motion:reduce){.entete::before{animation:none}}
 /* Les boutons du haut passent au-dessus du calque du logo (sur téléphone, il les recouvrait),
    comme le menu et la recherche qui ont déjà z-index:100 */
-.entete .theme-switch,.entete .accueil-lien{z-index:100}
-.accueil-lien{position:absolute;top:1rem;left:1.25rem;width:36px;height:36px;color:var(--texte)}
-.accueil-lien:hover{color:var(--jaune)}
-.accueil-lien svg{width:100%;height:100%;fill:currentColor;shape-rendering:crispEdges}
+.entete .theme-switch{z-index:100}
 .menu{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem 1.5rem;list-style:none;margin:0;padding:0;font:.65rem var(--titre)}
 
 /* ----- Serpent néon (style slither.io) : bordure du header et du footer -----
@@ -486,7 +483,6 @@ body.cadre-coeur::before,body.cadre-coeur::after{content:none}
 @media (max-width:760px){
   .entete{display:grid;grid-template-columns:1fr;row-gap:.75rem;padding:.6rem .6rem 1.5rem;
     grid-template-areas:"options" "milieu" "recherche"}
-  .accueil-lien{display:none}                 /* le bouton « Accueil » le remplace */
 
   .theme-switch{grid-area:options;position:static;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:.5rem}
   .theme-toggle.langue-lien{align-self:center}
@@ -585,8 +581,8 @@ body.cadre-coeur::before,body.cadre-coeur::after{content:none}
              inset 0 0 .4em .2em var(--rose-tube);
 }
 
-/* EN/FR : plus petit que les autres, calé à droite sous « Voir mes favoris » */
-.theme-toggle.langue-lien{align-self:flex-end;font-size:.45rem;padding:.6em .9em;border-width:.2em}
+/* EN/FR : même taille que les autres boutons, calé à droite sous « Voir mes favoris » */
+.theme-toggle.langue-lien{align-self:flex-end}
 
 /* ----- Barre de recherche du header ----- */
 /* le champ garde la police du texte (VT323), plus lisible pour écrire */
