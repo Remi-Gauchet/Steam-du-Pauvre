@@ -7,20 +7,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=11">
+  <link rel="stylesheet" href="/static/style.css?v=22">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="invader" viewBox="0 0 11 8"><path d="M2 0h1v1h1v1h3V1h1V0h1v1h-1v1h1v1h1v3h-1v1h-1V6h-1v1H8V6H3v1H2V6H1v1H0V3h1V2h1V1H2zM3 3v1h1V3zm4 0v1h1V3z" fill-rule="evenodd"/></symbol>
-</svg>
 <header class="entete">
-  <a class="accueil-lien" href="/" aria-label="{{t "Retour à l'accueil"}}">
-    <svg viewBox="0 0 9 8" aria-hidden="true"><path d="M4 0h1v1h1v1h1v1h1v1h1v1H8v3H6V5H3v3H1V5H0V4h1V3h1V2h1V1h1z"/></svg>
-  </a>
   <a class="logo" href="/">
-  <img src="/static/logo-steam-astigmate.png" alt="STEAM du pauvre">
+  <span class="cache">STEAM du pauvre</span>
 </a>
-  <nav aria-label="{{t "Menu principal"}}">
+  <nav id="menu" aria-label="{{t "Menu principal"}}">
     <ul class="menu">
       <li><a href="/" {{if eq .Nav "accueil"}}aria-current="page"{{end}}>{{t "Accueil"}}</a></li>
       <li><a href="/catalogue" {{if eq .Nav "catalogue"}}aria-current="page"{{end}}>{{t "Catalogue"}}</a></li>
@@ -30,7 +24,9 @@
   </nav>
   <form class="recherche-rapide" id="fq" action="/catalogue" method="get" role="search" autocomplete="off">
     <input id="hq" type="search" name="q" value="{{.Query}}" placeholder="{{t "Chercher un jeu…"}}" aria-label="{{t "Rechercher un jeu"}}" maxlength="50">
-    <button type="submit">GO</button>
+    <button type="submit" aria-label="{{t "Lancer la recherche"}}" title="{{t "Lancer la recherche"}}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>
+    </button>
   </form>
   <div class="theme-switch">
     <a class="theme-toggle vers-clair" href="/theme?mode=light">{{t "Mode clair"}}</a>
@@ -42,6 +38,7 @@
     {{if eq .Lang "fr"}}<a class="theme-toggle langue-lien" href="/langue?lang=en" hreflang="en" lang="en" aria-label="Switch to English" title="Switch to English">EN</a>
     {{else}}<a class="theme-toggle langue-lien" href="/langue?lang=fr" hreflang="fr" lang="fr" aria-label="Passer en français" title="Passer en français">FR</a>{{end}}
   </div>
+  {{template "serpent"}}
 </header>
 <main class="wrap"> 
 {{end}}
@@ -49,9 +46,22 @@
 {{define "footer"}}
 </main>
 <footer class="pied">
-  <span class="logo-mini"><svg viewBox="0 0 11 8" aria-hidden="true"><use href="#invader"/></svg>© 2026 STEAM du pauvre · CampusLink Explorer</span>
+  {{template "serpent"}}
+  <img class="logo-pied" src="/static/logo-steamdupauvre.png" width="1536" height="1024" alt="logo STEAM du pauvre">
+  <div class="pied-texte">
+  <span class="copyright">© 2026 STEAM du pauvre</span>
   <p>{{t "Données :"}} <a href="https://www.freetogame.com">FreeToGame</a>{{if .AvecCensus}} {{t "et"}} <a href="https://thegamecensus.com">The Game Census (thegamecensus.com)</a>, {{t "licence CC BY 4.0"}}{{end}}{{if .AvecFortnite}} {{t "et"}} <a href="https://dev.epicgames.com/documentation/fortnite/using-fortnite-data-api-in-fortnite">Fortnite Data API (Epic Games)</a>{{end}}.{{if eq .Lang "fr"}} {{t "Descriptions traduites automatiquement avec"}} <a href="https://mymemory.translated.net">MyMemory</a>.{{end}}</p>
+  </div>
 </footer>
 </body>
 </html>
 {{end}}
+
+{{/* Serpent néon de la bordure (header et footer). Deux copies identiques : voir .serpent dans style.css.
+     Les yeux sont un petit SVG : 2 yeux blancs avec la pupille tournée vers l'avant. */}}
+{{define "serpent"}}<div class="serpent" aria-hidden="true">
+    <div class="serpent-piste">
+      <span class="serpent-corps"><svg class="serpent-yeux" viewBox="0 0 10 12"><circle cx="5" cy="3" r="2.4" fill="#fff"/><circle cx="5" cy="9" r="2.4" fill="#fff"/><circle cx="6.2" cy="3" r="1.2" fill="#111"/><circle cx="6.2" cy="9" r="1.2" fill="#111"/></svg></span>
+      <span class="serpent-corps"><svg class="serpent-yeux" viewBox="0 0 10 12"><circle cx="5" cy="3" r="2.4" fill="#fff"/><circle cx="5" cy="9" r="2.4" fill="#fff"/><circle cx="6.2" cy="3" r="1.2" fill="#111"/><circle cx="6.2" cy="9" r="1.2" fill="#111"/></svg></span>
+    </div>
+  </div>{{end}}

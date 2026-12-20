@@ -24,7 +24,7 @@
   --coeur-off:#756ea0;
 }
 :root[data-theme="light"] body::after{opacity:.3}
-:root[data-theme="light"] main::before{filter:invert(1);opacity:.05}
+:root[data-theme="light"] body::before{background-image:url("background-clair-flou.jpeg")}
 @media (prefers-color-scheme: light){
   :root:not([data-theme]){
   color-scheme:light;
@@ -35,7 +35,7 @@
   --coeur-off:#756ea0;
   }
   :root:not([data-theme]) body::after{opacity:.3}
-  :root:not([data-theme]) main::before{filter:invert(1);opacity:.05}
+  :root:not([data-theme]) body::before{background-image:url("background-clair-flou.jpeg")}
 }
 
 /* Ces surfaces restent sombres même en thème clair (comme l'écran d'une borne d'arcade) */
@@ -47,32 +47,32 @@
   --coeur-off:#8f89b5;
   color:var(--texte);
 }
-/* Header et footer : banderole claire en thème clair */
+/* Header et footer en thème clair : couleurs de texte foncées.
+   Le footer prend la banderole diurne (le header a sa propre image, plus bas) */
+:root[data-theme="light"] .pied{background-image:url("banderole-diurne.jpeg")}
 :root[data-theme="light"] .entete,
 :root[data-theme="light"] .pied{
-  background-image:url("banderole-claire.jpeg");
   --texte:#1c1740; --discret:#5b5390; --lien:#0b5cad;
   --nuit-3:#d3c8f0; --champ-bg:#ffffff; --focus:#1c1740; --hover-bord:#c2185b;
 }
-:root[data-theme="light"] .menu a:hover,
-:root[data-theme="light"] .menu a[aria-current="page"]{color:#c2185b;border-color:#c2185b}
 
 @media (prefers-color-scheme: light){
+  :root:not([data-theme]) .pied{background-image:url("banderole-diurne.jpeg")}
   :root:not([data-theme]) .entete,
   :root:not([data-theme]) .pied{
-    background-image:url("banderole-claire.jpeg");
     --texte:#1c1740; --discret:#5b5390; --lien:#0b5cad;
     --nuit-3:#d3c8f0; --champ-bg:#ffffff; --focus:#1c1740; --hover-bord:#c2185b;
   }
-  :root:not([data-theme]) .menu a:hover,
-  :root:not([data-theme]) .menu a[aria-current="page"]{color:#c2185b;border-color:#c2185b}
 }
 
 *{box-sizing:border-box}
 html{image-rendering:pixelated}
 body{margin:0;background:var(--nuit);color:var(--texte);font:1.35rem/1.35 var(--corps);
-  background-image:linear-gradient(var(--nuit-2) 1px,transparent 1px),linear-gradient(90deg,var(--nuit-2) 1px,transparent 1px);
-  background-size:32px 32px;min-height:100vh;display:flex;flex-direction:column}
+  min-height:100vh;display:flex;flex-direction:column}
+/* fond d'écran : image floue fixe (sombre par défaut, claire en thème clair — règles plus haut).
+   Posée sur un pseudo-élément fixe plutôt qu'en background-attachment:fixed (mal géré sur mobile). */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:url("background-sombre-flou.jpeg") center/cover no-repeat;image-rendering:auto}
 /* lignes de balayage d'écran CRT */
 body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:99;
   background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.18) 2px 3px)}
@@ -86,35 +86,85 @@ h2{font-size:1rem;color:var(--h2);padding-bottom:.75rem;border-bottom:4px dashed
 h3{font-size:.75rem}
 .wrap{width:min(1100px,100% - 2rem);margin-inline:auto}
 main{flex:1;padding:2.5rem 0 3.5rem;position:relative}
-main::before{content:"";position:fixed;inset:0;z-index:-1;opacity:.07;pointer-events:none;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 8'%3E%3Cpath fill='%23ffffff' fill-rule='evenodd' d='M2 0h1v1h1v1h3V1h1V0h1v1h-1v1h1v1h1v3h-1v1h-1V6h-1v1H8V6H3v1H2V6H1v1H0V3h1V2h1V1H2zM3 3v1h1V3zm4 0v1h1V3z'/%3E%3C/svg%3E") center 55%/min(520px,80vw) no-repeat}
 
 /* ----- En-tête : marquee de borne d'arcade ----- */
-.entete{position:relative;text-align:center;padding:1.5rem 1rem 1.25rem;
-  background:var(--ombre) url("banderole-sombre.jpeg") center/cover no-repeat}
-.accueil-lien{position:absolute;top:1rem;left:1.25rem;width:36px;height:36px;color:var(--texte)}
-.accueil-lien:hover{color:var(--jaune)}
-.accueil-lien svg{width:100%;height:100%;fill:currentColor;shape-rendering:crispEdges}
-.logo{display:inline-flex;align-items:center;gap:1.25rem;text-decoration:none;
-  font:2rem/1.2 var(--titre);color:var(--texte);text-shadow:4px 4px 0 var(--rose)}
-.logo b{font-weight:400;color:var(--jaune)}
-.logo svg{width:88px;height:64px;shape-rendering:crispEdges;fill:var(--vert);filter:drop-shadow(4px 4px 0 var(--rose))}
-.menu{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem 1.5rem;list-style:none;margin:1.25rem 0 0;padding:0;font:.65rem var(--titre)}
-.menu a{color:var(--texte);text-decoration:none;padding:.4rem .2rem;border-bottom:4px solid transparent}
-.menu a:hover,.menu a[aria-current="page"]{color:var(--jaune);border-color:var(--jaune)}
-/* guirlande de pastilles : remplace la couture du cuir */
-.entete::after,.pied::before{content:"";position:absolute;left:0;right:0;height:8px;
-  background:repeating-linear-gradient(90deg,var(--jaune) 0 8px,transparent 8px 24px,var(--rose) 24px 32px,transparent 32px 48px);
-  animation:guirlande 1s steps(2) infinite}
-.entete::after{bottom:0}
-.pied::before{top:0}
-@keyframes guirlande{50%{background-position:24px 0}}
-@media (prefers-reduced-motion:reduce){.entete::after,.pied::before{animation:none}}
+.entete{position:relative;text-align:center;
+  background:var(--ombre) url("banderole-sombre-sanslogo.jpeg") center/cover no-repeat}
+/* Thème clair : banderole sans logo (le footer garde la banderole diurne, règles en haut du fichier) */
+:root[data-theme="light"] .entete{background-image:url("banderole-claire-sanslogo.jpeg")}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme]) .entete{background-image:url("banderole-claire-sanslogo.jpeg")}
+}
+/* Logo néon posé PAR-DESSUS les lignes CRT (body::after, z-index:99).
+   Les calques ont exactement le format de la banderole (2688×1512) avec le logo à sa place :
+   comme ils utilisent le même « center/cover » que le fond, ils restent toujours alignés, à n'importe quelle taille d'écran.
+   Deux couches : le néon allumé par-dessus, le néon éteint (tube sombre) dessous.
+   Allumé, le tube lumineux recouvre entièrement le tube sombre ; la couche du dessous sert aussi à précharger l'image.
+   pointer-events:none : les clics traversent le calque (menu, recherche, boutons). */
+.entete::before{content:"";position:absolute;inset:0;z-index:100;pointer-events:none;
+  background:url("logo-neon-calque.png") center/cover no-repeat,
+             url("logo-neon-eteint-calque.png") center/cover no-repeat;
+  image-rendering:auto;
+  animation:neon-clignote 10s steps(1,end) infinite}
+/* Clignotement de néon : toutes les 10 s, le logo s'éteint et se rallume deux fois de suite.
+   Éteint = on retire la couche allumée, il ne reste que le tube sombre.
+   steps(1,end) : pas de fondu, chaque état tient jusqu'à l'étape suivante (coupure nette, comme un vrai tube).
+   Sur 10 s, 1 % = 100 ms. */
+@keyframes neon-clignote{
+  0%  {background-image:url("logo-neon-calque.png"),url("logo-neon-eteint-calque.png")}  /* allumé de 0 à 9 s */
+  90% {background-image:url("logo-neon-eteint-calque.png")}                              /* éteint  100 ms */
+  91% {background-image:url("logo-neon-calque.png"),url("logo-neon-eteint-calque.png")}  /* rallumé 100 ms */
+  92% {background-image:url("logo-neon-eteint-calque.png")}                              /* éteint  100 ms */
+  93% {background-image:url("logo-neon-calque.png"),url("logo-neon-eteint-calque.png")}  /* rallumé jusqu'à la fin */
+  100%{background-image:url("logo-neon-calque.png"),url("logo-neon-eteint-calque.png")}
+}
+@media (prefers-reduced-motion:reduce){.entete::before{animation:none}}
+/* Les boutons du haut passent au-dessus du calque du logo (sur téléphone, il les recouvrait),
+   comme le menu et la recherche qui ont déjà z-index:100 */
+.entete .theme-switch{z-index:100}
+.menu{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem 1.5rem;list-style:none;margin:0;padding:0;font:.65rem var(--titre)}
+
+/* ----- Serpent néon (style slither.io) : bordure du header et du footer -----
+   Sans JavaScript. Principe : une « piste » 2 fois plus large que l'écran contient 2 copies
+   du même serpent (un trou, puis le corps, la tête à droite). On fait glisser la piste d'une
+   demi-largeur en boucle : quand la tête sort à droite, elle revient à gauche.
+   Résultat : la tête poursuit sa propre queue sans jamais la rattraper. */
+.serpent{
+  --serpent-epaisseur:12px;   /* épaisseur du corps */
+  --serpent-ecart:10%;        /* trou entre la tête et la queue (en % de la largeur de l'écran) */
+  --serpent-duree:5s;         /* temps pour traverser l'écran */
+  --serpent-tete:#ec5cf0;     /* rose néon (même rose que le tube du header) */
+  --serpent-milieu:#8a5cff;   /* violet */
+  --serpent-queue:#3cc4f0;    /* bleu néon (même bleu que le tube du header) */
+  position:absolute;left:0;right:0;height:var(--serpent-epaisseur);
+  z-index:100;pointer-events:none;              /* au-dessus des lignes CRT, et ne gêne pas les clics */
+  overflow-x:clip;overflow-y:visible}           /* coupe ce qui dépasse sur les côtés, garde le halo en haut/bas */
+.entete .serpent{bottom:0}
+.pied .serpent{top:0;transform:scaleX(-1)}      /* footer : serpent retourné, il va donc de droite à gauche */
+.serpent-piste{display:flex;width:200%;height:100%;
+  animation:serpent var(--serpent-duree) linear infinite;will-change:transform}
+/* Un corps = une demi-piste moins le trou. Les % de margin et de flex-basis se calculent sur la piste
+   (2 écrans de large), d'où la division par 2. */
+.serpent-corps{position:relative;isolation:isolate;
+  flex:0 0 calc(50% - var(--serpent-ecart) / 2);margin-left:calc(var(--serpent-ecart) / 2);
+  border-radius:999px;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.5) 0 12%,transparent 45%,rgba(0,0,0,.35)),   /* volume (reflet + ombre) */
+    repeating-linear-gradient(90deg,transparent 0 9px,rgba(255,255,255,.16) 9px 11px),   /* anneaux du corps */
+    linear-gradient(90deg,var(--serpent-queue),var(--serpent-milieu) 50%,var(--serpent-tete))}
+/* Halo néon : une copie floue du dégradé, glissée derrière le corps */
+.serpent-corps::before{content:"";position:absolute;inset:-3px;z-index:-1;border-radius:inherit;
+  background:linear-gradient(90deg,var(--serpent-queue),var(--serpent-milieu) 50%,var(--serpent-tete));
+  filter:blur(7px);opacity:.9}
+.serpent-yeux{position:absolute;right:1px;top:0;height:100%;width:auto}
+@keyframes serpent{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+/* « Réduire les animations » activé dans le système : le serpent reste immobile */
+@media (prefers-reduced-motion:reduce){.serpent-piste{animation:none}}
 
 /* ----- Recherche rapide ----- */
 .recherche-rapide{position:relative}
 .recherche-rapide input{flex:1;min-width:0}
-.entete .recherche-rapide{display:flex;margin:1.25rem auto 0;max-width:560px}
+.entete .recherche-rapide{display:flex;max-width:560px}
 
 /* ----- Boutons et champs ----- */
 .pix{border:4px solid var(--texte);box-shadow:6px 6px 0 var(--ombre);background:var(--nuit-2)}
@@ -262,10 +312,24 @@ main > section + section{margin-top:var(--ecart-section)}
 .erreur .code{font:4rem var(--titre);color:var(--rose);text-shadow:6px 6px 0 var(--ombre)}
 
 /* ----- Pied de page ----- */
-.pied{position:relative;background:var(--ombre) url("banderole-sombre.jpeg") center/cover no-repeat;padding:1.5rem 1rem 1.25rem;text-align:center;color:var(--discret);font-size:1.1rem}
-.pied .logo-mini{display:inline-flex;align-items:center;gap:.75rem;color:var(--texte);font-size:1.2rem}
-.pied .logo-mini svg{width:32px;height:24px;fill:var(--vert);shape-rendering:crispEdges}
+/* Fond : bas de la banderole (nocturne en sombre, diurne en clair — règles en haut du fichier).
+   Logo à gauche, sur toute la hauteur du footer ; textes centrés à droite. */
+.pied{position:relative;display:flex;align-items:center;gap:1.5rem;
+  background:var(--ombre) url("banderole-nocturne.jpg") center bottom/cover no-repeat;
+  padding:14px 1.25rem 6px;color:var(--discret);font-size:1.1rem}
+/* position + z-index:100 : le logo passe au-dessus des lignes CRT (body::after, z-index:99) */
+.pied .logo-pied{flex:none;height:clamp(5.5rem,9vw,8rem);width:auto;max-width:none;image-rendering:auto;position:relative;z-index:100}
+/* panneau semi-transparent derrière le texte pour qu'il reste lisible sur la grille */
+.pied .pied-texte{flex:1;text-align:center;padding:.5rem 1rem;background:rgba(5,3,15,.6)}
+:root[data-theme="light"] .pied .pied-texte{background:rgba(255,255,255,.65)}
+@media (prefers-color-scheme: light){:root:not([data-theme]) .pied .pied-texte{background:rgba(255,255,255,.65)}}
+.pied .copyright{color:var(--texte);font-size:1.2rem}
 .pied p{margin:.35rem 0 0}
+@media (max-width:600px){
+  /* footer plus haut que large : on agrandit l'image pour ne garder que son bas */
+  .pied{flex-direction:column;gap:.5rem;padding-bottom:1rem;background-size:auto 300%}
+  .pied .logo-pied{height:5rem}
+}
 
 @media (max-width:760px){
   .hero,.fiche-tete{grid-template-columns:1fr}
@@ -273,10 +337,6 @@ main > section + section{margin-top:var(--ecart-section)}
 
 /* ----- Bouton thème clair / sombre : deux liens, un seul visible ----- */
 .theme-switch{position:absolute;top:1rem;right:1.25rem;display:flex;flex-direction:column;align-items:stretch;gap:.6rem;text-align:center}
-.theme-toggle{display:inline-block;font:.55rem var(--titre);text-decoration:none;
-  padding:.55rem .7rem;background:var(--nuit-3);color:var(--texte);border:4px solid var(--texte);
-  box-shadow:4px 4px 0 var(--ombre)}
-.theme-toggle:hover{background:var(--jaune);color:#05030f}
 .theme-switch .vers-sombre{display:none}
 :root[data-theme="light"] .theme-switch .vers-clair{display:none}
 :root[data-theme="light"] .theme-switch .vers-sombre{display:inline-block}
@@ -284,14 +344,7 @@ main > section + section{margin-top:var(--ecart-section)}
   :root:not([data-theme]) .theme-switch .vers-clair{display:none}
   :root:not([data-theme]) .theme-switch .vers-sombre{display:inline-block}
 }
-@media (max-width:760px){
-  .entete{padding-top:3.6rem}
-  .theme-switch{top:.6rem;right:.6rem;flex-direction:row;align-items:center;gap:.5rem}
-  .accueil-lien{top:.6rem;left:.6rem}
-}
 
-/* ----- Petit bouton de langue (EN / FR), sous « Voir mes favoris » ----- */
-.theme-toggle.langue-lien{align-self:flex-end;font-size:.45rem;padding:.35rem .55rem;border-width:3px;box-shadow:3px 3px 0 var(--ombre)}
 .note-trad{font-size:.85rem;opacity:.7;margin-top:.5rem}
 
 /* ---------- FAQ (page À propos) : questions dépliables, sans JavaScript ---------- */
@@ -302,18 +355,47 @@ main > section + section{margin-top:var(--ecart-section)}
 .faq details p{margin:.5rem 0 .75rem;padding:.5rem 0 .5rem .5rem}
 
 /* ----- Bouton « Voir mes favoris » (sous le bouton de thème) ----- */
-.favoris-lien{display:inline-flex;align-items:center;justify-content:center;gap:.5rem}
 .favoris-lien svg{width:14px;height:14px;flex:none;fill:var(--coeur-on);shape-rendering:crispEdges}
-.favoris-lien[aria-current="page"]{border-color:var(--jaune)}
 
-/* ----- Le cœur de la fiche (gris = pas favori, rouge = favori) ----- */
-.coeur-fiche{position:absolute;top:.6rem;right:.7rem;margin:0}
-.coeur{display:inline-flex;background:none;border:0;box-shadow:none;padding:.2rem;line-height:0;cursor:pointer}
+/* ----- Le cœur de la fiche (gris = pas favori, rouge = favori) -----
+   Cœur animé adapté de Uiverse.io (catraco, licence MIT) : voir CREDITS.md.
+   Le cœur vit dans sa propre petite page (/coeur, voir coeur.html), affichée dans une iframe sur la fiche :
+   cliquer dessus ne recharge que l'iframe, la fiche ne défile donc pas. Pas de JavaScript :
+   l'animation se joue grâce à la classe "anime", posée par le serveur juste après « ajouter aux favoris ».
+   L'iframe fait 140px de côté : la place du cœur (50px) + celle de l'animation qui déborde autour. */
+.cadre-favori{position:absolute;top:calc(.6rem - 45px);right:calc(.7rem - 45px);width:140px;height:140px;
+  border:0;background:transparent;overflow:hidden;z-index:1}
+/* La mini-page dans l'iframe : fond transparent, pas de décor, le cœur centré */
+body.cadre-coeur{background:none;min-height:0;height:100vh;overflow:hidden;align-items:center;justify-content:center}
+body.cadre-coeur::before,body.cadre-coeur::after{content:none}
+.coeur-fiche{margin:0}
+.coeur{position:relative;display:inline-flex;align-items:center;justify-content:center;width:50px;height:50px;
+  background:none;border:0;box-shadow:none;padding:0;line-height:0;cursor:pointer}
 .coeur:hover,.coeur:active{background:none;box-shadow:none;transform:none}
-.coeur svg{width:44px;height:44px;fill:var(--coeur-off);shape-rendering:crispEdges;
-  filter:drop-shadow(3px 3px 0 var(--ombre));transition:transform .1s steps(2)}
-.coeur:hover svg{transform:scale(1.12)}
-.coeur.est-favori svg{fill:var(--coeur-on)}
+.coeur svg{position:absolute;pointer-events:none}
+.coeur .svg-outline,.coeur .svg-filled{width:40px;height:40px;fill:var(--coeur-off);
+  filter:drop-shadow(3px 3px 0 var(--ombre));transition:transform .3s}
+.coeur:hover .svg-outline,.coeur:hover .svg-filled{transform:scale(1.12)}
+.coeur .svg-filled,.coeur .svg-celebrate{display:none}
+.coeur.est-favori .svg-outline,.coeur.est-favori .svg-filled{fill:var(--coeur-on)}
+.coeur.est-favori .svg-filled{display:block}
+.coeur .svg-celebrate{width:100px;height:100px;stroke:var(--coeur-on);fill:var(--coeur-on);stroke-width:2px}
+.coeur-fiche.anime .coeur.est-favori .svg-filled{animation:coeur-rempli 1s}
+.coeur-fiche.anime .coeur.est-favori .svg-celebrate{display:block;animation:coeur-fete .5s forwards}
+@keyframes coeur-rempli{
+  0%{transform:scale(0)}
+  25%{transform:scale(1.2)}
+  50%{transform:scale(1);filter:drop-shadow(3px 3px 0 var(--ombre)) brightness(1.5)}
+}
+@keyframes coeur-fete{
+  0%{transform:scale(0)}
+  50%{opacity:1;filter:brightness(1.5)}
+  100%{transform:scale(1.4);opacity:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .coeur-fiche.anime .coeur.est-favori .svg-filled{animation:none}
+  .coeur-fiche.anime .coeur.est-favori .svg-celebrate{display:none}
+}
 .intro-favoris{color:var(--discret);margin:0 0 1.5rem}
 
 /* ---------- Page FAQ : le globe de post-it (CSS pur, sans JavaScript) ----------
@@ -371,24 +453,301 @@ main > section + section{margin-top:var(--ecart-section)}
   .postit,.postit:active{position:static;transform:none;max-width:100%;width:100%}
 }
 
-/* ----- En-tête : logo à gauche, menu + recherche au centre ----- */
-.entete{
-  display:grid;
-  grid-template-columns:auto 1fr;
-  grid-template-rows:1fr 1fr;
-  grid-template-areas:"logo menu" "logo recherche";
-  align-items:center;
-  column-gap:2rem;
-  padding:1.25rem 20rem 1.5rem 4.5rem;
-}
-.logo{grid-area:logo;display:block}
-.logo{position:relative;z-index:100}
-.logo img{display:block;width:clamp(200px,30vw,480px);height:auto;aspect-ratio:2.1/1;object-fit:cover;image-rendering:auto}
-.entete nav{grid-area:menu;align-self:end}
-.entete .menu{margin:0}
-.entete .recherche-rapide{grid-area:recherche;align-self:start;width:100%;margin:1rem auto 0}
-
+/* ----- Header : grande banderole 16:9 -----
+   Le header grandit avec la largeur de l'écran (33vw ≈ 1/3 de la largeur),
+   pour montrer environ 60 % de la hauteur de l'image au lieu d'un tiers. */
+.entete{display:block;padding:0;min-height:max(20rem,33vw)}
+/* Le titre « Steam Du Pauvre » est dessiné dans la banderole :
+   le lien d'accueil est une zone invisible posée par-dessus. */
+.entete .logo{position:absolute;left:32%;top:37%;width:37%;height:32%;z-index:100}
+/* texte lu par les lecteurs d'écran, mais invisible à l'écran */
+.cache{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Menu en bas à gauche, recherche en bas à droite, sur un fond semi-transparent pour rester lisibles */
+.entete nav{position:absolute;left:1.25rem;bottom:1.5rem;z-index:100}
+/* Les liens vers une fiche finissent par #menu : la page s'ouvre déjà défilée, le menu en haut
+   (on saute la grande banderole). scroll-margin-top laisse un peu d'air au-dessus du menu. */
+#menu{scroll-margin-top:2rem}
+.entete .recherche-rapide{position:absolute;right:1.25rem;bottom:1.5rem;z-index:100;
+  width:min(26rem,40vw);margin:0}
 @media (max-width:760px){
-  .entete{display:block;padding:3.6rem 1rem 1.5rem}
-  .logo img{width:clamp(180px,60vw,300px);margin:0 auto}
+  .entete{min-height:0}
+  .entete .logo{position:static;display:block;width:auto;height:max(6rem,28vw)}
+  .entete nav,.entete .recherche-rapide{position:static;width:100%}
+}
+
+/* ----- Header sur téléphone -----
+   Ligne 1 : Mode clair / Favoris / langue (en haut, comme avant).
+   Ligne 2 : le titre de la banderole au centre, avec une colonne de boutons de chaque côté
+             (Accueil + Catalogue à gauche, À propos + FAQ à droite).
+   Ligne 3 : la recherche. */
+@media (max-width:760px){
+  .entete{display:grid;grid-template-columns:1fr;row-gap:.75rem;padding:.6rem .6rem 1.5rem;
+    grid-template-areas:"options" "milieu" "recherche"}
+
+  .theme-switch{grid-area:options;position:static;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:.5rem}
+  .theme-toggle.langue-lien{align-self:center}
+
+  /* le menu et le titre partagent la même case : le menu est posé par-dessus le titre */
+  .entete .logo{grid-area:milieu}
+  .entete nav{grid-area:milieu;align-self:center;width:100%}
+  /* 2 colonnes : les boutons 1 et 2 à gauche, 3 et 4 à droite (grid-auto-flow:column remplit colonne par colonne) */
+  .entete .menu{display:grid;grid-template-rows:auto auto;grid-auto-flow:column;
+    justify-content:space-between;gap:.5rem}
+  .entete .menu li:nth-child(n+3){justify-self:end}
+  /* l'espace vide entre les deux colonnes laisse passer le clic vers le titre (lien d'accueil) */
+  .entete nav,.entete .menu{pointer-events:none}
+  .entete .menu a{pointer-events:auto;font-size:.5rem;padding:.5rem .55rem;border-width:3px}
+
+  .entete .recherche-rapide{grid-area:recherche;margin:0}
+}
+
+/* ----- Boutons néon (inspiré de cssbuttons-io sur Uiverse.io) -----
+   Au repos : néon BLEU (le bleu des tubes de la banderole).
+   Survol ET page actuelle : néon ROSE allumé (le rose du triangle du logo), fond jaune.
+   Le champ de recherche utilise les mêmes règles : il s'allume quand on clique dedans (:focus).
+   Pour changer une couleur, il suffit de modifier les variables ci-dessous. */
+/* Couleurs du néon : valables pour tout le header (menu, boutons de droite, recherche) */
+.entete{
+  /* néon bleu (repos) */
+  --bleu-coeur:#dff4ff;              /* centre du tube, presque blanc */
+  --bleu-tube:#3cc4f0;               /* le bleu du tube */
+  --bleu-halo:rgba(40,150,235,.7);   /* la lueur autour */
+  /* néon rose (survol / page actuelle) */
+  --rose-coeur:#ffd2fb;
+  --rose-tube:#ec5cf0;
+  --rose-halo:rgba(225,70,235,.75);
+  /* intérieur du bouton */
+  --neon-fond:#1a1240;
+}
+
+.menu a,
+.theme-toggle,
+.entete .recherche-rapide input{
+  position:relative;
+  display:inline-block;
+  padding:.8em 1.4em;
+  font:.6rem var(--titre);
+  text-decoration:none;
+  color:var(--bleu-coeur);
+  background:var(--neon-fond);
+  border:.25em solid var(--bleu-coeur);
+  border-radius:1em;
+  box-shadow:0 0 .6em .2em var(--bleu-tube),
+             0 0 2.5em .6em var(--bleu-halo),
+             inset 0 0 .6em .2em var(--bleu-tube);
+  text-shadow:0 0 .5em var(--bleu-tube);
+  transition:all .3s;
+}
+
+/* Le reflet flou sous le bouton */
+.menu a::after,
+.theme-toggle::after{
+  content:"";
+  pointer-events:none;
+  position:absolute;
+  top:120%; left:0;
+  width:100%; height:100%;
+  background:var(--bleu-halo);
+  filter:blur(1.5em);
+  opacity:.5;
+  transform:perspective(1.5em) rotateX(35deg) scale(1,.6);
+  transition:background .3s;
+}
+
+/* Survol + page actuelle : MÊME apparence (néon rose allumé, fond jaune, texte foncé) */
+.menu a:hover,
+.menu a[aria-current="page"],
+.theme-toggle:hover,
+.theme-toggle[aria-current="page"],
+.entete .recherche-rapide input:focus{
+  color:#05030f;
+  background:var(--jaune);
+  border-color:var(--rose-coeur);
+  box-shadow:0 0 .6em .2em var(--rose-tube),
+             0 0 2.5em 1.2em var(--rose-halo),
+             inset 0 0 .6em .2em var(--rose-tube);
+  text-shadow:none;
+}
+.menu a:hover::after,
+.menu a[aria-current="page"]::after,
+.theme-toggle:hover::after,
+.theme-toggle[aria-current="page"]::after{background:var(--rose-halo)}
+
+/* Clic : la lueur se resserre un instant */
+.menu a:active,
+.theme-toggle:active{
+  box-shadow:0 0 .4em .2em var(--rose-tube),
+             0 0 1.5em 1em var(--rose-halo),
+             inset 0 0 .4em .2em var(--rose-tube);
+}
+
+/* EN/FR : même taille que les autres boutons, calé à droite sous « Voir mes favoris » */
+.theme-toggle.langue-lien{align-self:flex-end}
+
+/* ----- Barre de recherche du header ----- */
+/* le champ garde la police du texte (VT323), plus lisible pour écrire */
+/* Les tailles du néon sont en « em » : elles grandiraient avec cette police plus grosse.
+   On les redonne ici en « rem » pour que le champ ait le même trait que les boutons. */
+.entete .recherche-rapide input{font:1.35rem var(--corps);padding:.35em .8em;cursor:text;
+  border-width:.15rem;border-radius:.6rem;
+  box-shadow:0 0 .36rem .12rem var(--bleu-tube),
+             0 0 1.5rem .36rem var(--bleu-halo),
+             inset 0 0 .36rem .12rem var(--bleu-tube)}
+.entete .recherche-rapide input:focus{
+  box-shadow:0 0 .36rem .12rem var(--rose-tube),
+             0 0 1.5rem .72rem var(--rose-halo),
+             inset 0 0 .36rem .12rem var(--rose-tube)}
+.entete .recherche-rapide input::placeholder{color:var(--bleu-tube);opacity:.8}
+/* champ actif : le néon rose remplace le contour jaune du focus */
+.entete .recherche-rapide input:focus{outline:none}
+.entete .recherche-rapide input:focus::placeholder{color:#05030f;opacity:.5}
+
+/* La loupe : posée sur le côté droit du champ (marge négative = elle recouvre la fin du champ),
+   sans cadre ni fond : seul le trait de la loupe est visible. */
+.entete .recherche-rapide input{padding-right:2.9rem}
+.entete .recherche-rapide button{flex:none;align-self:center;width:2rem;height:2rem;margin-left:-2.5rem;padding:0;
+  position:relative;z-index:1;   /* toujours au-dessus du champ, même quand le filtre est retiré */
+  background:none;border:0;box-shadow:none;border-radius:0;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--bleu-coeur);cursor:pointer;
+  filter:drop-shadow(0 0 .25rem var(--bleu-tube));transition:color .3s,filter .3s}
+.entete .recherche-rapide button svg{width:1.3rem;height:1.3rem;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+/* survol : la loupe s'allume en rose */
+.entete .recherche-rapide button:hover{background:none;color:var(--rose-coeur);filter:drop-shadow(0 0 .3rem var(--rose-tube))}
+/* champ actif (fond jaune) : la loupe devient foncée pour rester lisible */
+.entete .recherche-rapide:focus-within button{color:#05030f;filter:none}
+/* au clic, la loupe ne se décale pas (le style général des boutons la déplace de 4px) */
+.entete .recherche-rapide button:active{transform:none;box-shadow:none}
+
+/* ===== VERRE DÉPOLI (frosted glass) =====
+   Un seul matériau « verre épais à biseau », en deux teintes :
+   - verre CLAIR : cartes de jeux + bloc « À propos du jeu »
+   - verre NOIR  : bloc des filtres du catalogue + bloc « Fiche du jeu » + graphique des joueurs
+   La structure est commune ; seules les variables --v-… changent d'une teinte à l'autre.
+   Trois couches :
+   1. le bloc lui-même : surface translucide, bordure épaisse, halo et reflets intérieurs (box-shadow)
+   2. ::before : coloration du verre, SOUS le contenu (z-index:-1, gardé dans le bloc grâce à isolation:isolate)
+   3. ::after  : biseau et reflets sur les 4 bords + lumière concentrée, PAR-DESSUS le contenu
+   Le verre est transparent : en thème clair, c'est le fond clair qui transparaît.
+   Placé en fin de fichier pour passer devant les styles « pixel » (.pix, .carte, .joueurs…) définis plus haut. */
+
+/* --- Réglages du verre CLAIR --- */
+.carte,
+.bloc:not(.graph){
+  --v-fond:rgba(120,25,75,.045);
+  --v-bord:rgba(255,255,255,.42);
+  --v-bord-survol:rgba(255,255,255,.6);
+  --v-halo:rgba(255,255,255,.65);
+  --v-lueur:rgba(210,205,255,.22);
+  --v-reflet:1;                               /* intensité des reflets (1 = normal) */
+  --v-teinte:
+    radial-gradient(ellipse at 70% 28%,rgba(185,220,255,.30),transparent 45%),
+    radial-gradient(ellipse at 12% 55%,rgba(100,0,48,.20),transparent 62%),
+    linear-gradient(180deg,rgba(255,255,255,.09),transparent 35%,rgba(75,0,42,.12));
+}
+
+/* --- Réglages du verre NOIR --- */
+.filtres,
+.joueurs,
+.bloc.graph{
+  --v-fond:rgba(0,0,0,.55);
+  --v-bord:rgba(255,255,255,.30);
+  --v-bord-survol:rgba(255,255,255,.45);
+  --v-halo:rgba(255,255,255,.45);
+  --v-lueur:rgba(210,205,255,.14);
+  --v-reflet:.75;                             /* reflets un peu plus discrets sur le noir */
+  --v-teinte:
+    radial-gradient(ellipse at 70% 28%,rgba(185,220,255,.12),transparent 45%),
+    radial-gradient(ellipse at 12% 55%,rgba(0,0,0,.25),transparent 62%),
+    linear-gradient(180deg,rgba(255,255,255,.05),transparent 35%,rgba(0,0,0,.20));
+  /* texte clair, même en thème clair, pour rester lisible sur le noir
+     (.joueurs le faisait déjà, voir « Ces surfaces restent sombres » en haut du fichier) */
+  --texte:#f3efff; --discret:#c9c1f0; --champ-bg:#05030f; --lien:#3df5ff; --focus:#ffd84a; --nuit-3:#2c2460;
+  --h2:#ffd84a; --live:#5dff7a; --rouge:#ff5a6e;
+  color:var(--texte);
+}
+/* le graphique laisse voir le verre au lieu de son fond noir plein */
+.bloc.graph svg{background:transparent}
+
+/* --- Le matériau, commun aux deux teintes --- */
+.carte,
+.bloc,
+.filtres,
+.joueurs{
+  position:relative;
+  isolation:isolate;
+  border-radius:40px;
+  background:var(--v-fond);
+  -webkit-backdrop-filter:blur(8px) saturate(135%);  /* Safari */
+  backdrop-filter:blur(8px) saturate(135%);          /* floute ce qui est DERRIÈRE le bloc */
+  border:3px solid var(--v-bord);                    /* bordure épaisse multicouche */
+  box-shadow:
+    0 0 2px 1px var(--v-halo),
+    0 0 12px var(--v-lueur),
+    inset 0 2px 3px rgba(255,255,255,calc(.75 * var(--v-reflet))),
+    inset 0 -3px 5px rgba(255,255,255,calc(.3 * var(--v-reflet))),
+    inset 3px 0 5px rgba(255,255,255,calc(.32 * var(--v-reflet))),
+    inset -3px 0 5px rgba(255,255,255,calc(.28 * var(--v-reflet))),
+    0 18px 35px rgba(0,0,0,.25);
+}
+
+/* Coloration du verre (sous le contenu) */
+.carte::before,
+.bloc::before,
+.filtres::before,
+.joueurs::before{
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:var(--v-teinte);
+}
+
+/* Biseau et reflets du verre (par-dessus le contenu, comme de vrais reflets sur une vitre) */
+.carte::after,
+.bloc::after,
+.filtres::after,
+.joueurs::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,calc(.48 * var(--v-reflet))),transparent 7%),    /* reflet supérieur */
+    linear-gradient(90deg,rgba(255,255,255,calc(.36 * var(--v-reflet))),transparent 2.5%),   /* reflet gauche */
+    linear-gradient(270deg,rgba(255,255,255,calc(.28 * var(--v-reflet))),transparent 2%),    /* reflet droit */
+    linear-gradient(0deg,rgba(255,255,255,calc(.20 * var(--v-reflet))),transparent 4%),      /* reflet inférieur */
+    radial-gradient(ellipse at 72% 30%,rgba(220,240,255,calc(.28 * var(--v-reflet))),transparent 45%); /* lumière concentrée */
+  box-shadow:
+    inset 0 0 5px 2px rgba(255,255,255,calc(.45 * var(--v-reflet))),
+    inset 0 0 15px rgba(190,220,255,.16);
+}
+/* Les reflets des grands blocs : bandes de bord en pixels, pas en %,
+   sinon sur un bloc très large ou très haut elles deviennent énormes */
+.bloc::after,
+.filtres::after,
+.joueurs::after{
+  background:
+    linear-gradient(180deg,rgba(255,255,255,calc(.48 * var(--v-reflet))),transparent 18px),
+    linear-gradient(90deg,rgba(255,255,255,calc(.36 * var(--v-reflet))),transparent 9px),
+    linear-gradient(270deg,rgba(255,255,255,calc(.28 * var(--v-reflet))),transparent 8px),
+    linear-gradient(0deg,rgba(255,255,255,calc(.20 * var(--v-reflet))),transparent 12px),
+    radial-gradient(ellipse at 72% 30%,rgba(220,240,255,calc(.28 * var(--v-reflet))),transparent 45%);
+}
+
+/* --- Cartes de jeux : détails --- */
+.carte{
+  overflow:hidden;                            /* l'image suit les coins arrondis */
+  transition:transform .25s ease,border-color .25s ease;
+}
+.carte:hover{transform:translateY(-4px);border-color:var(--v-bord-survol)}
+.carte img{border-bottom:1px solid rgba(255,255,255,.3)}
+/* Les grands blocs : un peu plus d'espace intérieur pour que le contenu ne touche pas les coins arrondis */
+.bloc,.filtres{padding:1.5rem 1.75rem}
+.joueurs{padding:1.5rem}
+/* étiquettes (genre, plateforme) en petites pastilles de verre */
+.carte .tag{
+  border-radius:999px;padding:0 .65rem;
+  background:rgba(255,255,255,.10);
+  border:1px solid rgba(255,255,255,.30);
+}
+
+/* Navigateur sans backdrop-filter : on rend le verre plus opaque pour que le texte reste lisible */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .carte,.bloc:not(.graph){background:var(--nuit-2)}
+  .filtres,.joueurs,.bloc.graph{background:rgba(0,0,0,.88)}
 }

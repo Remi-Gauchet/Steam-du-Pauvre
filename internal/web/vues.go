@@ -71,9 +71,17 @@ type pageFiche struct {
 	DonneesCensus // joueurs, courbe, extrêmes, titre de la courbe, Absent (voir plus haut)
 	Game          metier.Jeu
 	Detail        *metier.JeuDetail // nil si la route /api/game?id= a échoué : la fiche garde la description courte
-	EstFavori     bool              // true si le jeu est dans la liste de favoris : le cœur est alors rouge
 	LienBouton    string            // adresse du bouton du bas (Steam, Epic Games ou FreeToGame)
 	LibelleLien   string            // texte du bouton
+}
+
+// vueCoeur : la mini-page /coeur (le cœur seul, affiché dans une iframe sur la fiche).
+type vueCoeur struct {
+	Base
+	ID        int
+	Title     string // pour le texte lu par les lecteurs d'écran (« Ajouter X aux favoris »)
+	EstFavori bool   // true si le jeu est dans la liste de favoris : le cœur est alors rouge
+	Anime     bool   // true juste après un ajout : le CSS joue l'animation du cœur
 }
 
 // vueFavoris : la page /favoris.
