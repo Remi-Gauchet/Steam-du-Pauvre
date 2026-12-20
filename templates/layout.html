@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=20">
+  <link rel="stylesheet" href="/static/style.css?v=21">
 </head>
 <body>
 <header class="entete">
@@ -41,6 +41,7 @@
     {{if eq .Lang "fr"}}<a class="theme-toggle langue-lien" href="/langue?lang=en" hreflang="en" lang="en" aria-label="Switch to English" title="Switch to English">EN</a>
     {{else}}<a class="theme-toggle langue-lien" href="/langue?lang=fr" hreflang="fr" lang="fr" aria-label="Passer en français" title="Passer en français">FR</a>{{end}}
   </div>
+  {{template "serpent"}}
 </header>
 <main class="wrap"> 
 {{end}}
@@ -48,6 +49,7 @@
 {{define "footer"}}
 </main>
 <footer class="pied">
+  {{template "serpent"}}
   <img class="logo-pied" src="/static/logo-steamdupauvre.png" width="1536" height="1024" alt="logo STEAM du pauvre">
   <div class="pied-texte">
   <span class="copyright">© 2026 STEAM du pauvre</span>
@@ -57,3 +59,12 @@
 </body>
 </html>
 {{end}}
+
+{{/* Serpent néon de la bordure (header et footer). Deux copies identiques : voir .serpent dans style.css.
+     Les yeux sont un petit SVG : 2 yeux blancs avec la pupille tournée vers l'avant. */}}
+{{define "serpent"}}<div class="serpent" aria-hidden="true">
+    <div class="serpent-piste">
+      <span class="serpent-corps"><svg class="serpent-yeux" viewBox="0 0 10 12"><circle cx="5" cy="3" r="2.4" fill="#fff"/><circle cx="5" cy="9" r="2.4" fill="#fff"/><circle cx="6.2" cy="3" r="1.2" fill="#111"/><circle cx="6.2" cy="9" r="1.2" fill="#111"/></svg></span>
+      <span class="serpent-corps"><svg class="serpent-yeux" viewBox="0 0 10 12"><circle cx="5" cy="3" r="2.4" fill="#fff"/><circle cx="5" cy="9" r="2.4" fill="#fff"/><circle cx="6.2" cy="3" r="1.2" fill="#111"/><circle cx="6.2" cy="9" r="1.2" fill="#111"/></svg></span>
+    </div>
+  </div>{{end}}

@@ -126,14 +126,43 @@ main{flex:1;padding:2.5rem 0 3.5rem;position:relative}
 .accueil-lien:hover{color:var(--jaune)}
 .accueil-lien svg{width:100%;height:100%;fill:currentColor;shape-rendering:crispEdges}
 .menu{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem 1.5rem;list-style:none;margin:0;padding:0;font:.65rem var(--titre)}
-/* guirlande de pastilles : remplace la couture du cuir */
-.entete::after,.pied::before{content:"";position:absolute;left:0;right:0;height:8px;
-  background:repeating-linear-gradient(90deg,var(--jaune) 0 8px,transparent 8px 24px,var(--rose) 24px 32px,transparent 32px 48px);
-  animation:guirlande 1s steps(2) infinite}
-.entete::after{bottom:0}
-.pied::before{top:0}
-@keyframes guirlande{50%{background-position:24px 0}}
-@media (prefers-reduced-motion:reduce){.entete::after,.pied::before{animation:none}}
+
+/* ----- Serpent néon (style slither.io) : bordure du header et du footer -----
+   Sans JavaScript. Principe : une « piste » 2 fois plus large que l'écran contient 2 copies
+   du même serpent (un trou, puis le corps, la tête à droite). On fait glisser la piste d'une
+   demi-largeur en boucle : quand la tête sort à droite, elle revient à gauche.
+   Résultat : la tête poursuit sa propre queue sans jamais la rattraper. */
+.serpent{
+  --serpent-epaisseur:12px;   /* épaisseur du corps */
+  --serpent-ecart:10%;        /* trou entre la tête et la queue (en % de la largeur de l'écran) */
+  --serpent-duree:5s;         /* temps pour traverser l'écran */
+  --serpent-tete:#ec5cf0;     /* rose néon (même rose que le tube du header) */
+  --serpent-milieu:#8a5cff;   /* violet */
+  --serpent-queue:#3cc4f0;    /* bleu néon (même bleu que le tube du header) */
+  position:absolute;left:0;right:0;height:var(--serpent-epaisseur);
+  z-index:100;pointer-events:none;              /* au-dessus des lignes CRT, et ne gêne pas les clics */
+  overflow-x:clip;overflow-y:visible}           /* coupe ce qui dépasse sur les côtés, garde le halo en haut/bas */
+.entete .serpent{bottom:0}
+.pied .serpent{top:0;transform:scaleX(-1)}      /* footer : serpent retourné, il va donc de droite à gauche */
+.serpent-piste{display:flex;width:200%;height:100%;
+  animation:serpent var(--serpent-duree) linear infinite;will-change:transform}
+/* Un corps = une demi-piste moins le trou. Les % de margin et de flex-basis se calculent sur la piste
+   (2 écrans de large), d'où la division par 2. */
+.serpent-corps{position:relative;isolation:isolate;
+  flex:0 0 calc(50% - var(--serpent-ecart) / 2);margin-left:calc(var(--serpent-ecart) / 2);
+  border-radius:999px;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.5) 0 12%,transparent 45%,rgba(0,0,0,.35)),   /* volume (reflet + ombre) */
+    repeating-linear-gradient(90deg,transparent 0 9px,rgba(255,255,255,.16) 9px 11px),   /* anneaux du corps */
+    linear-gradient(90deg,var(--serpent-queue),var(--serpent-milieu) 50%,var(--serpent-tete))}
+/* Halo néon : une copie floue du dégradé, glissée derrière le corps */
+.serpent-corps::before{content:"";position:absolute;inset:-3px;z-index:-1;border-radius:inherit;
+  background:linear-gradient(90deg,var(--serpent-queue),var(--serpent-milieu) 50%,var(--serpent-tete));
+  filter:blur(7px);opacity:.9}
+.serpent-yeux{position:absolute;right:1px;top:0;height:100%;width:auto}
+@keyframes serpent{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+/* « Réduire les animations » activé dans le système : le serpent reste immobile */
+@media (prefers-reduced-motion:reduce){.serpent-piste{animation:none}}
 
 /* ----- Recherche rapide ----- */
 .recherche-rapide{position:relative}
