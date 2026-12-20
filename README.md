@@ -34,6 +34,7 @@ Le code est organisé en quatre couches (web, metier, api, stockage) : voir [ARC
 - `/` — Accueil
 - `/catalogue` — Catalogue avec recherche, filtres, tri et pagination
 - `/jeu?id=...` — Fiche d'un jeu
+- `/coeur?id=...` — Le cœur d'un jeu seul, affiché dans une iframe sur la fiche (cliquer ne recharge que lui)
 - `/favoris` — Liste des favoris (le cœur d'une fiche envoie `POST /favori`)
 - `/faq` — Questions fréquentes
 - `/a-propos` — Présentation de l'équipe
