@@ -92,7 +92,21 @@ main{flex:1;padding:2.5rem 0 3.5rem;position:relative}
 
 /* ----- En-tête : marquee de borne d'arcade ----- */
 .entete{position:relative;text-align:center;padding:1.5rem 1rem 1.25rem;
-  background:var(--ombre) url("banderole-nocturne.jpg") center/cover no-repeat}
+  background:var(--ombre) url("banderole-sombre-sanslogo.jpeg") center/cover no-repeat}
+/* Thème clair : banderole sans logo (le footer garde la banderole diurne, règles en haut du fichier) */
+:root[data-theme="light"] .entete{background-image:url("banderole-claire-sanslogo.jpeg")}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme]) .entete{background-image:url("banderole-claire-sanslogo.jpeg")}
+}
+/* Logo néon posé PAR-DESSUS les lignes CRT (body::after, z-index:99).
+   logo-neon-calque.png a exactement le format de la banderole (2688×1512) avec le logo à sa place :
+   comme il utilise le même « center/cover » que le fond, il reste toujours aligné, à n'importe quelle taille d'écran.
+   pointer-events:none : les clics traversent le calque (menu, recherche, lien d'accueil). */
+.entete::before{content:"";position:absolute;inset:0;z-index:100;pointer-events:none;
+  background:url("logo-neon-calque.png") center/cover no-repeat;image-rendering:auto}
+/* Les boutons du haut passent au-dessus du calque du logo (sur téléphone, il les recouvrait),
+   comme le menu et la recherche qui ont déjà z-index:100 */
+.entete .theme-switch,.entete .accueil-lien{z-index:100}
 .accueil-lien{position:absolute;top:1rem;left:1.25rem;width:36px;height:36px;color:var(--texte)}
 .accueil-lien:hover{color:var(--jaune)}
 .accueil-lien svg{width:100%;height:100%;fill:currentColor;shape-rendering:crispEdges}
