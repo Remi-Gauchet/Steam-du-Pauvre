@@ -109,6 +109,7 @@ var anglais = map[string]string{
 	"FAQ":                "FAQ",
 	"Chercher un jeu…":   "Search a game…",
 	"Rechercher un jeu":  "Search for a game",
+	"Lancer la recherche": "Run search",
 	"Mode clair":         "Light mode",
 	"Mode sombre":        "Dark mode",
 	"Voir mes favoris":   "My favourites",

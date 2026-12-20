@@ -44,6 +44,7 @@ func main() {
 	mux.HandleFunc("/catalogue", web.Catalogue)   // recherche, filtres, tri, pagination
 	mux.HandleFunc("/jeu", web.Fiche)             // la fiche d'un jeu
 	mux.HandleFunc("/favori", web.BasculerFavori) // le cœur de la fiche envoie son formulaire ici (POST)
+	mux.HandleFunc("/coeur", web.Coeur)           // le cœur seul, affiché dans une iframe sur la fiche
 	mux.HandleFunc("/favoris", web.PageFavoris)   // la page « Voir mes favoris »
 	mux.HandleFunc("/a-propos", web.APropos)
 	mux.HandleFunc("/faq", web.FAQ)
