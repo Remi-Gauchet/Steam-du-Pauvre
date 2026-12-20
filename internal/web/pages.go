@@ -201,7 +201,6 @@ func Fiche(w http.ResponseWriter, r *http.Request) {
 		DonneesCensus: donneesCensus(infos.Frequentation),
 		Game:          infos.Jeu,
 		Detail:        detail,
-		EstFavori:     metier.EstFavori(id),
 		LienBouton:    infos.Lien,
 		LibelleLien:   infos.Libelle,
 	}

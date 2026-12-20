@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=18">
+  <link rel="stylesheet" href="/static/style.css?v=20">
 </head>
 <body>
 <header class="entete">
@@ -17,7 +17,7 @@
   <a class="logo" href="/">
   <span class="cache">STEAM du pauvre</span>
 </a>
-  <nav aria-label="{{t "Menu principal"}}">
+  <nav id="menu" aria-label="{{t "Menu principal"}}">
     <ul class="menu">
       <li><a href="/" {{if eq .Nav "accueil"}}aria-current="page"{{end}}>{{t "Accueil"}}</a></li>
       <li><a href="/catalogue" {{if eq .Nav "catalogue"}}aria-current="page"{{end}}>{{t "Catalogue"}}</a></li>
