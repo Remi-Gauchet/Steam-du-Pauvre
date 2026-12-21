@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=22">
+  <link rel="stylesheet" href="/static/style.css?v=23">
 </head>
 <body>
 <header class="entete">
@@ -29,8 +29,7 @@
     </button>
   </form>
   <div class="theme-switch">
-    <a class="theme-toggle vers-clair" href="/theme?mode=light">{{t "Mode clair"}}</a>
-    <a class="theme-toggle vers-sombre" href="/theme?mode=dark">{{t "Mode sombre"}}</a>
+    {{template "bascule" .}}
     <a class="theme-toggle favoris-lien" href="/favoris" {{if eq .Nav "favoris"}}aria-current="page"{{end}}>
       <svg viewBox="0 0 7 7" aria-hidden="true"><path d="M1 0h2v1H1zM4 0h2v1H4zM0 1h7v3H0zM1 4h5v1H1zM2 5h3v1H2zM3 6h1v1H3z"/></svg>{{t "Voir mes favoris"}}
     </a>
@@ -56,6 +55,37 @@
 </body>
 </html>
 {{end}}
+
+{{/* From Uiverse.io by csemszepp - https://uiverse.io/csemszepp/curly-parrot-90
+     MIT License, Copyright (c) https://codepen.io/jkantner/pen/eYPYppR
+
+     Interrupteur jour / nuit (styles : .bascule dans style.css).
+     Le dessin est posé une seule fois ; par-dessus, deux liens invisibles, dont un seul est actif à la fois.
+     La classe "anime" (juste après un clic, voir HandleTheme dans vues.go) fait jouer l'animation. */}}
+{{define "bascule"}}<div class="bascule{{if .ThemeAnime}} anime{{end}}">
+      <svg class="bascule-icone bascule-soleil" viewBox="0 0 12 12" aria-hidden="true">
+        <g fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round">
+          <circle cx="6" cy="6" r="2"/>
+          <g stroke-dasharray="1.5 1.5">
+            <polyline points="6 10,6 11.5"/>
+            <polyline points="6 10,6 11.5" transform="rotate(45,6,6)"/>
+            <polyline points="6 10,6 11.5" transform="rotate(90,6,6)"/>
+            <polyline points="6 10,6 11.5" transform="rotate(135,6,6)"/>
+            <polyline points="6 10,6 11.5" transform="rotate(180,6,6)"/>
+            <polyline points="6 10,6 11.5" transform="rotate(225,6,6)"/>
+            <polyline points="6 10,6 11.5" transform="rotate(270,6,6)"/>
+            <polyline points="6 10,6 11.5" transform="rotate(315,6,6)"/>
+          </g>
+        </g>
+      </svg>
+      <svg class="bascule-icone bascule-lune" viewBox="0 0 12 12" aria-hidden="true">
+        <g fill="none" stroke="#fff" stroke-width="1" stroke-linejoin="round" transform="rotate(-45,6,6)">
+          <path d="m9,10c-2.209,0-4-1.791-4-4s1.791-4,4-4c.304,0,.598.041.883.105-.995-.992-2.367-1.605-3.883-1.605C2.962.5.5,2.962.5,6s2.462,5.5,5.5,5.5c1.516,0,2.888-.613,3.883-1.605-.285.064-.578.105-.883.105Z"/>
+        </g>
+      </svg>
+      <a class="vers-clair" href="/theme?mode=light" aria-label="{{t "Mode clair"}}" title="{{t "Mode clair"}}"></a>
+      <a class="vers-sombre" href="/theme?mode=dark" aria-label="{{t "Mode sombre"}}" title="{{t "Mode sombre"}}"></a>
+    </div>{{end}}
 
 {{/* Serpent néon de la bordure (header et footer). Deux copies identiques : voir .serpent dans style.css.
      Les yeux sont un petit SVG : 2 yeux blancs avec la pupille tournée vers l'avant. */}}

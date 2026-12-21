@@ -27,6 +27,8 @@ type Base struct {
 	Theme  string // "light", "dark" ou "" (= on suit l'appareil) : lu dans le cookie, voir themeDe
 	Langue string // "fr" ou "en" : lu dans l'adresse (?lang=) ou le cookie, voir langueDe
 
+	ThemeAnime bool // true juste après un clic sur l'interrupteur jour / nuit : le CSS joue son animation
+
 	AvecCensus   bool // true quand la 2e API (The Game Census) est utilisée : ajoute sa source au pied de page
 	AvecFortnite bool // true pour la fiche de Fortnite (Fortnite Data API d'Epic Games) : ajoute sa source au pied de page
 }
@@ -144,13 +146,20 @@ func render(w http.ResponseWriter, code int, nom string, data any) {
 
 // base remplit les champs communs à toutes les pages (thème et langue lus dans les cookies).
 func base(r *http.Request, titre, nav string) Base {
-	return Base{Titre: titre, Nav: nav, Theme: themeDe(r), Langue: langueDe(r)}
+	return Base{
+		Titre: titre, Nav: nav, Theme: themeDe(r), Langue: langueDe(r),
+		ThemeAnime: lireCookie(r, cookieAnime, animeValide) != "",
+	}
 }
 
 // ---------- Les choix du visiteur (thème et langue), gardés dans un cookie ----------
 
 func themeValide(v string) bool  { return v == "light" || v == "dark" }
 func langueValide(v string) bool { return v == "fr" || v == "en" }
+func animeValide(v string) bool  { return v == "1" }
+
+// cookieAnime : posé pendant 1 seconde par HandleTheme, pour que la page suivante anime l'interrupteur.
+const cookieAnime = "theme-anime"
 
 // themeDe : "light", "dark", ou "" si le visiteur n'a rien choisi (la page suit alors le réglage de son appareil).
 func themeDe(r *http.Request) string { return lireCookie(r, "theme", themeValide) }
@@ -194,9 +203,19 @@ func enregistrerChoix(cookie, param string, errInvalide error, valide func(strin
 }
 
 var (
-	HandleTheme  = enregistrerChoix("theme", "mode", ErrThemeInvalide, themeValide)  // /theme?mode=light|dark
+	choisirTheme = enregistrerChoix("theme", "mode", ErrThemeInvalide, themeValide)  // /theme?mode=light|dark
 	HandleLangue = enregistrerChoix("lang", "lang", ErrLangueInvalide, langueValide) // /langue?lang=fr|en
 )
+
+// HandleTheme retient le thème choisi, et prévient la page suivante qu'elle doit animer l'interrupteur.
+// Le cookie s'efface tout seul après 1 seconde : l'animation ne se rejoue pas sur les autres pages.
+func HandleTheme(w http.ResponseWriter, r *http.Request) {
+	http.SetCookie(w, &http.Cookie{
+		Name: cookieAnime, Value: "1", Path: "/",
+		MaxAge: 1, SameSite: http.SameSiteLaxMode,
+	})
+	choisirTheme(w, r)
+}
 
 // AvecLangue enveloppe tout le serveur : si l'adresse contient ?lang=en (ou fr),
 // on retient ce choix dans le cookie, pour que les pages suivantes restent dans cette langue.
