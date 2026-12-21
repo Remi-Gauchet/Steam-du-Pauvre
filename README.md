@@ -1,17 +1,29 @@
 # STEAM du pauvre
 
-Site web qui fait découvrir des **jeux vidéo gratuits** et montre s'ils sont encore joués, à partir de trois API publiques.  
+## Présentation
 
+Projet réalisé en première année de bachelor informatique à Paris Ynov, dans le cadre du projet Datadex et du module Dev Web & Conso API.
 
-## Prérequis et lancement
+Le site fait découvrir des **jeux vidéo gratuits** et montre s'ils sont encore joués, à partir d'API publiques. Il est écrit en Go, HTML et CSS, sans JavaScript.
 
-**Prérequis**
+**Fonctionnalités**
 
-- [Go](https://go.dev/dl/), dans la version indiquée par la ligne `go` de `go.mod`.
-- Une connexion Internet (les données viennent des API).
-- Aucune clé d'API, aucun compte, aucune dépendance : bibliothèque standard de Go uniquement.
+- Recherche d'un jeu par son titre, ou sa description
+- Filtres cumulables par genre, année de sortie, ou plateforme
+- Tri en fonction des jeux les plus joués, ou en fonction de l'année de sortie (plus anciens/récents)
+- Pagination en choisissant le nombre de jeux affichés par page
+- Favoris enregistrés dans un fichier côté serveur
+  
+**Bonus**
+- courbe de fréquentation des jeux Steam
+- histogramme interactif des catégories
+- site proposé en français et en anglais
+- thème clair/sombre
+- FAQ disposée en globe 3D
 
-**Lancement depuis un clone propre**
+## Installation et lancement
+
+**Prérequis** : Go (version 1.27.1) et une connexion internet. Aucune clé d'API nécessaire.
 
 ```bash
 git clone https://github.com/Remi-Gauchet/Steam-du-Pauvre.git
@@ -19,90 +31,59 @@ cd Steam-du-Pauvre
 go run ./cmd/serveur
 ```
 
-La commande se lance depuis la **racine du dépôt** : le serveur y lit les dossiers `templates/`, `static/` et `donnees/`.
+Ouvrir ensuite <http://localhost:8080>. `Ctrl+C` arrête le serveur.
 
-Puis ouvrir <http://localhost:8080>. `Ctrl+C` arrête le serveur.
+## Routes
 
-
-## Architecture
-
-Le code est organisé en quatre couches (web, metier, api, stockage) : voir [ARCHITECTURE.md](ARCHITECTURE.md).
-
-
-## Routes principales
-
-- `/` — Accueil
-- `/catalogue` — Catalogue avec recherche, filtres, tri et pagination
-- `/jeu?id=...` — Fiche d'un jeu
-- `/favoris` — Liste des favoris (le cœur d'une fiche envoie `POST /favori`)
-- `/faq` — Questions fréquentes
-- `/a-propos` — Présentation de l'équipe
-
+| Route | Description |
+|---|---|
+| `/` | Accueil |
+| `/catalogue` | Liste des jeux : recherche, filtres, tri et pagination |
+| `/jeu?id=...` | Détails d'un jeu |
+| `/favoris` | Liste des favoris |
+| `POST /favori` | Ajoute ou retire un favori |
+| `/coeur?id=...` | Bouton cœur, affiché dans la fiche d'un jeu |
+| `/faq` | Questions fréquentes |
+| `/a-propos` | Présentation de l'équipe et du projet |
 
 ## API utilisées
 
-Les API utilisées sont publiques et ne nécessitent pas de clé.
-Leurs données sont récupérées et traitées en Go.
+- **[FreeToGame](https://www.freetogame.com/api-doc)** : catalogue de jeux gratuits sur PC
 
-### FreeToGame
-Nous fournit un catalogue de jeux gratuits, exclusivement PC.  
-Documentation : <https://www.freetogame.com/api-doc>
-
-| Route | Rôle |
+| Endpoint | Description |
 |---|---|
-| `https://www.freetogame.com/api/games` | Catalogue de jeux gratuits |
-| `https://www.freetogame.com/api/game?id={id}` | Description, configuration minimale, image |
+| `https://www.freetogame.com/api/games` | Liste des jeux |
+| `https://www.freetogame.com/api/game?id={id}` | Détails d'un jeu |
 
-### The Game Census
-Nous fournit des informations détaillées pour les jeux référencés sur Steam.  
-Documentation : <https://thegamecensus.com/data>  
-limite : 20 requêtes toutes les 10 secondes
+- **[The Game Census](https://thegamecensus.com/data)** : données sur les jeux référencés par Steam
 
-| Route | Rôle |
+| Endpoint | Description |
 |---|---|
-| `https://thegamecensus.com/data/games-index.csv` | Liste des jeux, pour retrouver l'identifiant Steam à partir du titre FreeToGame. |
-| `https://thegamecensus.com/v1/game/{app_id}` | Joueurs au dernier relevé et pic sur 30 jours. |
-| `https://thegamecensus.com/v1/ccu/{app_id}` | Joueurs par jour (moyenne), pour la courbe. |
+| `https://thegamecensus.com/data/games-index.csv` | Retrouve l'identifiant Steam d'un jeu |
+| `https://thegamecensus.com/v1/game/{app_id}` | Dernier relevé et pic sur 30 jours |
+| `https://thegamecensus.com/v1/ccu/{app_id}` | Moyenne de joueurs par jour |
 
-### Fortnite Data API
-Nous fournit des informations pour Fortnite exclusivement.  
-Documentation : <https://dev.epicgames.com/documentation/fortnite/using-fortnite-data-api-in-fortnite>
+- **[Fortnite Data API](https://dev.epicgames.com/documentation/fortnite/using-fortnite-data-api-in-fortnite)** : nombre de joueurs sur Fortnite
 
-| Route | Rôle |
+| Endpoint | Description |
 |---|---|
-| `https://api.fortnite.com/ecosystem/v1/metrics/minute/in-client-peak-ccu` | Joueurs connectés au client Fortnite, **toutes plateformes confondues** |
-| `https://api.fortnite.com/ecosystem/v1/metrics/day/in-client-peak-ccu` | Pic de joueurs par jour, sur 7 jours au maximum. |
+| `https://api.fortnite.com/ecosystem/v1/metrics/minute/in-client-peak-ccu` | Joueurs connectés |
+| `https://api.fortnite.com/ecosystem/v1/metrics/day/in-client-peak-ccu` | Pic par jour, sur 7 jours |
 
+- **[MyMemory](https://mymemory.translated.net/doc/spec.php)** : traduction des descriptions
 
-### MyMemory (traduction des descriptions en français)
-Traduit les descriptions des jeux (anglais -> français). Aucune clé n'est nécessaire.  
-Documentation : <https://mymemory.translated.net/doc/spec.php>
-
-| Route | Rôle |
+| Endpoint | Description |
 |---|---|
-| `https://api.mymemory.translated.net/get?q=...&langpair=en\|fr` | Traduit un morceau de texte (500 octets au maximum). |
-
-Les traductions sont gardées dans `donnees/traductions.json` (ignoré par Git). Limite : environ 5000 caractères par jour,
-environ 50000 si on définit la variable d'environnement `MYMEMORY_EMAIL` (adresse du groupe, jamais écrite dans le code).
-Quand la limite est atteinte, le site affiche la description d'origine en anglais.
-
-### Langue du site
-Le site existe en français et en anglais : bouton EN/FR en haut à droite, ou `?lang=en` dans l'adresse (le choix est gardé dans un cookie).
-Les textes sont dans les gabarits (français) et dans la table `anglais` de `internal/web/langue.go`.
+| `https://api.mymemory.translated.net/get` | Traduit un texte de l'anglais vers le français |
 
 ## Limites connues
 
-- Pas encore de tests automatisés.
-- Les descriptions traduites dépendent de la limite journalière de MyMemory ; une description non traduite reste en anglais.
-- Les statistiques dépendent de la disponibilité et des limites des API externes.
-- L'historique Fortnite est limité à 7 jours par l'API d'Epic Games.
+- The Game Census : 20 requêtes toutes les 10 secondes
+- MyMemory : sans clé, ça ne traduit que 5000 caractères par jour. Au-delà, la description reste en anglais
 
+## Équipe
 
-### Équipe
+- **Valentin** : conceptualisation du site et maquette, HTML/CSS, thème clair/sombre, API traduction, favoris
+- **Rémi** : backend Go, API de données, filtres, graphiques, images
 
-- **Rémi** : Backend Go. Intégration des API. Filtres. Manipulation des données, graphique et histogramme. 
-- **Valentin** : FrontEnd, conceptualisation du site. Interface HTML/CSS. Thème clair/sombre. API traductrice. Favoris. 
-
-### Crédits
-
-Les éléments repris d'autres auteurs (et leur licence) sont listés dans [CREDITS.md](CREDITS.md).
+Voir aussi ARCHITECTURE.md et CREDITS.md.
