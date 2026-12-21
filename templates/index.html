@@ -6,7 +6,8 @@
     <p><a class="btn" href="/catalogue">{{t "Voir le catalogue"}}</a></p>
   </div>
   <div class="borne pix" role="group" aria-label="{{t "Chiffre clé"}}">
-    <div class="label">{{t "Jeux gratuits référencés"}}</div>
+    <img class="borne-arcade" src="/static/arcade-pixel.png" alt="Borne d'arcade pixélisée avec écrit gratuit" aria-hidden="true">
+    <div class="label">{{t "Jeux référencés"}}</div>
     <div class="compteur">{{.TotalGames}}</div>
     <span class="live">{{t "catalogue FreeToGame"}}</span>
   </div>
@@ -16,6 +17,7 @@
   <h2 id="genres">{{t "Quel est ton style de jeu ?"}}</h2>
   {{/* Histogramme 3D : les calculs sont dans histogramme.go, le dessin et le survol dans style.css.
        Chaque bâton est un lien vers le catalogue filtré sur son genre. */}}
+  <div class="histo-bloc">
   <div class="histo-cadre">
     <div class="histo-scene">
       <ol class="histo" aria-label="{{t "Nombre de jeux par genre"}}">
@@ -34,6 +36,15 @@
         {{end}}
       </ol>
     </div>
+  </div>
+  {{/* Illustration + titre : posés par-dessus la zone vide en haut à gauche du graphique (voir .histo-entete dans style.css) */}}
+  <div class="histo-entete">
+    <img class="histo-touches" src="/static/zqsd-pixel.png" alt="4 touches de clavier ZQSD pixélisées" aria-hidden="true">
+    <div>
+      <h3 class="histo-titre">{{t "Nombre de jeux par genre"}}</h3>
+      <p class="histo-aide">{{t "Clique sur un bâton pour filtrer le catalogue"}}</p>
+    </div>
+  </div>
   </div>
 </section>
 
