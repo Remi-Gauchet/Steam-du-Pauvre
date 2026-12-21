@@ -29,10 +29,7 @@
 
   <h3>3. Un cache en mémoire et une sauvegarde locale</h3>
   <p>Le catalogue, les détails des jeux et les fiches Census sont gardés en mémoire pendant 10 minutes. <br>
-    Les nombres de joueurs est rafraîchi toutes les 15 minutes en arrière-plan, un jeu à la fois. Et le fichier enregistré permet au site d'avoir des infos dès son lancement.</p>
-
-  <h3>Avec une semaine de plus</h3>
-  <p>Si on avait eu une semaine de plus, on aurait aimé ajouter une API qui sert de traducteur automatique pour les descriptions.</p>
+    Le nombre de joueurs est rafraîchi toutes les 15 minutes en arrière-plan, un jeu à la fois. Et le fichier enregistré permet au site d'avoir des infos dès son lancement.</p>
 </section>
 <section class="bloc pix faq">
   <h2>FAQ : notre retour d'expérience</h2>
@@ -44,17 +41,31 @@
 
   <details>
     <summary>De quelle fonctionnalité êtes-vous le plus fiers et comment l'avez-vous implémentée ?</summary>
-    <p>Du graphique des statistiques de joueurs : ça fait toujours plaisir d'avoir des données actualisées en temps réel. Il a fallu récupérer les statistiques de The Game Census à partir du catalogue de FreeToGame. La difficulté était de retrouver l'identifiant de chaque jeu pour déterminer l'endpoint à interroger.</p>
+    <p>Après un évènement Fortnite, on a vu la courbe de joueurs grimper en flèche, sur le graphique. C'est à cet instant qu'on s'est vraiment rendu compte que notre site affiche des données réelles, et c'est une source de fierté. <br>
+        Il a fallu récupérer les statistiques de The Game Census à partir du catalogue de FreeToGame. La difficulté était de retrouver l'identifiant de chaque jeu pour déterminer l'endpoint à interroger.</p>
   </details>
 
   <details>
     <summary>Qu'avez-vous appris sur les API et sur Go, et quelles ressources vous ont le plus aidés ?</summary>
-    <p>Nous avons appris qu'il est plus facile d'accéder à certaines données qu'on ne l'imaginait, ce qui ouvre le champ des possibles pour d'autres applications, qui ne concernent pas le jeu vidéo. Nous avons aussi progressé en Go en utilisant des packages de la bibliothèque standard que nous ne connaissions pas.</p>
+    <p>Nous avons appris qu'il est plus facile d'accéder à certaines données qu'on ne l'imaginait, ce qui ouvre le champ des possibles pour d'autres applications, qui ne concernent pas le jeu vidéo. Nous avons aussi progressé en Go en utilisant des packages de la bibliothèque standard que nous ne connaissions pas.
+      La ressource qui nous a le plus aidés, en toute honnêteté, c'est Claude : il nous permet de transformer une idée très précise en réalité, grâce à du code que nous ne maîtrisons pas encore assez.</p>
   </details>
 
   <details>
     <summary>Que feriez-vous différemment si c'était à refaire ?</summary>
-    <p>Nous aurions aimé augmenter le nombre de jeux référencés.</p>
+    <p>Ce projet nous a fait gagner en expérience. Nous savons désormais de quoi nous avons besoin et comment y arriver. <br>
+      Si nous devions tout reprendre de zéro pour un nouveau projet, nous ferions une maquette papier dès le début, pour nous mettre d'accord, en groupe, sur l'aspect visuel souhaité. Puis nous organiserions nos tâches avec un outil de planification, comme Jira.</p>
+  </details>
+
+  <details>
+    <summary>Que feriez-vous sans les contraintes du cahier des charges ?</summary>
+    <p>Nous manquons de connaissances techniques pour mettre en place plusieurs de nos idées. De plus, la consigne était de nous servir exclusivement de Go, de HTML et de CSS. Ce sont des contraintes que nous pourrons lever pour un futur projet.</p>
+    <p>Une fois que nous maîtriserons JavaScript, nous pourrons ajouter davantage de mouvement et de 3D aux effets du site :</p>
+    <ul>
+      <li>Pour le header : une route, avec le paysage qui défile sur les côtés.</li>
+      <li>Pour le background : des cases octogonales qui se retournent au clic pour montrer des exemples de jeux, ou même une vidéo de gameplay.</li>
+      <li>La FAQ en globe 3D est une version limitée, un compromis en CSS.</li>
+    </ul>
   </details>
 </section>
 

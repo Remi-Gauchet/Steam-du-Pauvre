@@ -30,9 +30,6 @@
   <h3>3. An in-memory cache and a local backup</h3>
   <p>The catalogue, the game details and the Census sheets are kept in memory for 10 minutes. <br>
     Player counts are refreshed every 15 minutes in the background, one game at a time. And the saved file lets the site have data as soon as it starts.</p>
-
-  <h3>With one more week</h3>
-  <p>If we had had one more week, we would have liked to add an API acting as an automatic translator for the descriptions.</p>
 </section>
 <section class="bloc pix faq">
   <h2>FAQ: our feedback</h2>
@@ -44,17 +41,31 @@
 
   <details>
     <summary>Which feature are you proudest of and how did you implement it?</summary>
-    <p>The player statistics chart: it is always nice to have up-to-date data. We had to retrieve The Game Census statistics from the FreeToGame catalogue. The difficulty was finding the identifier of each game to determine which endpoint to query.</p>
+    <p>After a Fortnite event, we saw the player curve shoot up on the chart. That is the moment we truly realised our site displays real data, and it is a source of pride. <br>
+        We had to retrieve The Game Census statistics from the FreeToGame catalogue. The difficulty was finding the identifier of each game to determine which endpoint to query.</p>
   </details>
 
   <details>
     <summary>What did you learn about APIs and Go, and which resources helped you the most?</summary>
-    <p>We learned that some data is easier to access than we thought, which opens up possibilities for other applications that have nothing to do with video games. We also improved in Go by using standard library packages we did not know.</p>
+    <p>We learned that some data is easier to access than we thought, which opens up possibilities for other applications that have nothing to do with video games. We also improved in Go by using standard library packages we did not know.
+      The resource that helped us the most, honestly, is Claude: it lets us turn a very precise idea into reality, through code that we do not yet master well enough.</p>
   </details>
 
   <details>
     <summary>What would you do differently if you started again?</summary>
-    <p>We would have liked to increase the number of listed games.</p>
+    <p>This project gave us experience. We now know what we need and how to get there. <br>
+      If we had to start again from scratch on a new project, we would make a paper mockup right from the start, to agree as a group on the visual look we want. Then we would organise our tasks with a task-planning tool such as Jira.</p>
+  </details>
+
+  <details>
+    <summary>What would you do without the constraints of the project brief?</summary>
+    <p>We lack the technical knowledge to build several of our ideas. On top of that, we were told to use only Go, HTML and CSS. These are constraints we can lift for a future project.</p>
+    <p>Once we know JavaScript, we will be able to add more movement and 3D to the site's effects:</p>
+    <ul>
+      <li>For the header: a road, with the landscape scrolling by on both sides.</li>
+      <li>For the background: octagonal tiles that flip over on click to show examples of games, or even a gameplay video.</li>
+      <li>The FAQ laid out as a 3D globe is a limited version, a compromise made in CSS.</li>
+    </ul>
   </details>
 </section>
 
