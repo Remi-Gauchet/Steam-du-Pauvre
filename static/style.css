@@ -202,6 +202,16 @@ main > section + section{margin-top:var(--ecart-section)}
    Go (histogramme.go) donne à chaque bâton quatre variables : --h (hauteur), --l (largeur), --bas et --haut (couleurs du dégradé).
    Ici, on ne fait que dessiner : 3 faces visibles par bâton (devant, côté droit, dessus), en CSS 3D.
    Les autres réglages sont dans .histo : profondeur des bâtons (--p), écart, angle de vue, couleur au survol. */
+/* Illustration (touches ZQSD) + titre du graphique : placés par-dessus la zone vide en haut à gauche du graphique,
+   là où les petits bâtons ne montent pas. pointer-events:none : on peut quand même survoler les bâtons dessous.
+   Le dégradé du titre est celui du socle du graphique (couleurs de histogramme.go : bleu #2d6cff vers violet #ba48ff). */
+.histo-bloc{position:relative}
+.histo-entete{position:absolute;top:.5rem;left:0;display:flex;align-items:center;gap:1.5rem;pointer-events:none}
+.histo-touches{width:clamp(7.2rem,16vw,13.6rem);height:auto;image-rendering:pixelated}
+.histo-titre{display:inline-block;margin:0 0 .5rem;font-size:clamp(.8rem,1.5vw,1.1rem);
+  background:linear-gradient(90deg,#2d6cff,#ba48ff);-webkit-background-clip:text;background-clip:text;
+  color:transparent;-webkit-text-fill-color:transparent}
+.histo-aide{margin:0;font-size:1.15rem;color:var(--discret)}
 .histo-cadre{overflow-x:auto;overflow-y:hidden}           /* petit écran : on fait défiler le graphique */
 .histo-scene{display:flex;justify-content:center;width:max-content;min-width:100%;
   padding:6.5rem 3.5rem 5rem;perspective:1800px;perspective-origin:50% 15%}
@@ -257,6 +267,9 @@ main > section + section{margin-top:var(--ecart-section)}
    Le HTML est le même : on retire seulement la 3D et on range les morceaux dans une grille.
    La longueur de la barre vient de --r (de 0 à 1), calculée par Go. */
 @media (hover:none){
+  .histo-entete{position:static;margin-bottom:1rem;gap:1rem}
+  .histo-touches{width:5.6rem}
+  .histo-bloc{display:flex;flex-direction:column-reverse}
   .histo-scene{display:block;width:auto;min-width:0;padding:.5rem 0 0;perspective:none}
   .histo{flex-direction:column-reverse;align-items:stretch;gap:.35rem;padding:0;transform:none}
   .histo::before,.histo::after{display:none}                  /* pas de socle */

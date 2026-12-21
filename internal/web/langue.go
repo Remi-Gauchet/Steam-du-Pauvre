@@ -130,6 +130,8 @@ var anglais = map[string]string{
 	"Quel est ton style de jeu ?": "What is your play style?",
 	"jeu":                         "game", "jeux": "games",
 	"Nombre de jeux par genre": "Number of games per genre",
+	"Clique sur un bâton pour filtrer le catalogue": "Click a bar to filter the catalogue",
+	"Jeux référencés": "Games listed",
 	"Dernières sorties":        "Latest releases",
 	"Les plus joués":           "Most played",
 
