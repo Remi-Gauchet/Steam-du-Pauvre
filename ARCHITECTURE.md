@@ -18,6 +18,7 @@ Le code Go est rangé en **quatre couches**. Une couche n'appelle que celles qui
 | `internal/api/` | Appelle les API externes : FreeToGame, The Game Census, Fortnite, MyMemory. |
 | `internal/stockage/` | Lit et écrit les fichiers JSON du dossier `donnees/`. |
 | `templates/` | Les gabarits HTML. |
-| `static/` | Le CSS et les images. |
+| `static/` | Les images. |
+| `static/css/` | Le CSS, un fichier par partie du site (l'ordre de chargement est dans `templates/layout.html`). |
 
 Toutes les erreurs montrées au visiteur (code HTTP et message) sont regroupées dans `internal/web/erreurs.go`.

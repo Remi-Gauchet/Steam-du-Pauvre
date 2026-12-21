@@ -42,7 +42,7 @@ func TraduireMyMemory(morceau string) (string, error) {
 		ResponseStatus json.RawMessage `json:"responseStatus"` // tantôt 200, tantôt "200"
 	}
 	err := getJSON(clientTraduction, adresseMyMemory+"?"+v.Encode(), &r)
-	if _, ok := EstErreurHTTP(err, http.StatusTooManyRequests); ok {
+	if _, ralentir := DemandeDeRalentir(err); ralentir {
 		return "", ErrQuota
 	}
 	if err != nil {

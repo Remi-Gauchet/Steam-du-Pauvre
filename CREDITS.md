@@ -16,7 +16,7 @@ Cette page liste les éléments créés par d'autres personnes que nous avons ut
 
 - **Source** : From Uiverse.io by csemszepp - https://uiverse.io/csemszepp/curly-parrot-90
 - **Licence** : MIT, Copyright (c) https://codepen.io/jkantner/pen/eYPYppR
-- **Où** : le bouton de thème du header (`templates/layout.html`, bloc « bascule ») et ses styles (`static/style.css`, section « Interrupteur jour / nuit »).
+- **Où** : le bouton de thème du header (`templates/layout.html`, bloc « bascule ») et ses styles (`static/css/bascule.css`).
 - **Modifications** :
     - la case à cocher d'origine est remplacée par nos liens `/theme?mode=light` et `/theme?mode=dark`
     - l'animation se joue au chargement de la page qui suit le clic

@@ -26,28 +26,20 @@ const (
 // client : délai limite de 5 secondes pour la réponse des API.
 var client = &http.Client{Timeout: 5 * time.Second}
 
-// ErreurHTTP : l'API a répondu, mais pas « 200 OK ».
-type ErreurHTTP struct {
-	Code    int
-	Attente time.Duration // pour une 429 : le temps que l'API demande d'attendre (en-tête Retry-After)
+// erreurHTTP : l'API a répondu, mais pas « 200 OK ».
+type erreurHTTP struct {
+	code    int
+	attente time.Duration // pour une 429 : le temps que l'API demande d'attendre (en-tête Retry-After)
 }
 
-func (e *ErreurHTTP) Error() string { return fmt.Sprintf("l'API a répondu %d", e.Code) }
-
-// EstErreurHTTP dit si err vient d'une réponse HTTP avec ce code (ex : 429), et la retourne.
-func EstErreurHTTP(err error, code int) (*ErreurHTTP, bool) {
-	var e *ErreurHTTP
-	if errors.As(err, &e) && e.Code == code {
-		return e, true
-	}
-	return nil, false
-}
+func (e *erreurHTTP) Error() string { return fmt.Sprintf("l'API a répondu %d", e.code) }
 
 // DemandeDeRalentir dit si l'API a répondu 429 « Too Many Requests », et combien de temps elle demande d'attendre
 // (0 si elle ne l'a pas précisé).
 func DemandeDeRalentir(err error) (attente time.Duration, ralentir bool) {
-	if e, ok := EstErreurHTTP(err, http.StatusTooManyRequests); ok {
-		return e.Attente, true
+	var e *erreurHTTP
+	if errors.As(err, &e) && e.code == http.StatusTooManyRequests {
+		return e.attente, true
 	}
 	return 0, false
 }
@@ -60,9 +52,9 @@ func ouvrir(c *http.Client, adresse string) (*http.Response, error) {
 	}
 	if resp.StatusCode != http.StatusOK {
 		resp.Body.Close()
-		e := &ErreurHTTP{Code: resp.StatusCode}
+		e := &erreurHTTP{code: resp.StatusCode}
 		if s, err := strconv.Atoi(resp.Header.Get("Retry-After")); err == nil && s > 0 {
-			e.Attente = time.Duration(s) * time.Second
+			e.attente = time.Duration(s) * time.Second
 		}
 		return nil, e
 	}

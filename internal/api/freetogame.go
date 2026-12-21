@@ -28,12 +28,6 @@ type Jeu struct {
 	Players              int    `json:"-"` // rempli plus tard par la couche metier ; "-" = ignoré par le JSON de FreeToGame
 }
 
-// JeuDetail : la réponse de https://www.freetogame.com/api/game?id=...
-// Seule la description longue est affichée sur la fiche : on ne décode que ce champ.
-type JeuDetail struct {
-	Description string `json:"description"`
-}
-
 // genresFusionnes : genres de FreeToGame qui veulent dire la même chose -> nom que l'on garde.
 // La fusion est faite dès le chargement des jeux : le graphique, le filtre du catalogue
 // et les fiches affichent donc tous le même genre.
@@ -45,17 +39,9 @@ var genresFusionnes = map[string]string{
 	"MMOARPG":     "MMORPG", // un MMO action-RPG reste un MMORPG
 }
 
-// genreUnifie retourne le nom gardé pour un genre (le genre lui-même s'il n'a pas de doublon).
-func genreUnifie(genre string) string {
-	if nom, ok := genresFusionnes[genre]; ok {
-		return nom
-	}
-	return genre
-}
-
 var (
-	memoireJeux    = nouvelleMemoire[int, []Jeu]("FreeToGame (catalogue)", dureeCache, dureeEchec)
-	memoireDetails = nouvelleMemoire[int, *JeuDetail]("FreeToGame (détail)", dureeCache, dureeEchec)
+	memoireJeux         = nouvelleMemoire[int, []Jeu]("FreeToGame (catalogue)", dureeCache, dureeEchec)
+	memoireDescriptions = nouvelleMemoire[int, string]("FreeToGame (détail)", dureeCache, dureeEchec)
 )
 
 // chargerJeux appelle FreeToGame et retourne la liste des jeux, nettoyée.
@@ -67,7 +53,9 @@ func chargerJeux() ([]Jeu, error) {
 	for i := range jeux {
 		j := &jeux[i]
 		j.Title, j.Genre, j.Platform = strings.TrimSpace(j.Title), strings.TrimSpace(j.Genre), strings.TrimSpace(j.Platform)
-		j.Genre = genreUnifie(j.Genre) // ex : "ARPG" devient "Action RPG"
+		if nom, ok := genresFusionnes[j.Genre]; ok {
+			j.Genre = nom // ex : "ARPG" devient "Action RPG"
+		}
 	}
 	return jeux, nil
 }
@@ -78,12 +66,14 @@ func Jeux() ([]Jeu, error) {
 	return memoireJeux.obtenir(0, chargerJeux) // une seule liste : la clé est toujours 0
 }
 
-// Detail retourne la description longue d'un jeu (depuis la mémoire si elle est récente).
-// En cas d'erreur, le cache ignore ce qui est retourné : on peut renvoyer &d sans vérifier.
-func Detail(id int) (*JeuDetail, error) {
-	return memoireDetails.obtenir(id, func() (*JeuDetail, error) {
-		var d JeuDetail
+// Description retourne la description longue d'un jeu (depuis la mémoire si elle est récente).
+// C'est le seul champ que l'on décode dans la réponse de https://www.freetogame.com/api/game?id=...
+func Description(id int) (string, error) {
+	return memoireDescriptions.obtenir(id, func() (string, error) {
+		var d struct {
+			Description string `json:"description"`
+		}
 		err := getJSON(client, urlDetail+strconv.Itoa(id), &d)
-		return &d, err
+		return d.Description, err
 	})
 }

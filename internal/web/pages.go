@@ -117,7 +117,7 @@ func Accueil(w http.ResponseWriter, r *http.Request) {
 		populaires = metier.Premiers(jeux, "joueurs", 6)
 	}
 
-	render(w, http.StatusOK, "index.html", pageIndex{
+	render(w, r, http.StatusOK, "index.html", pageIndex{
 		Base:       base(r, "Accueil", "accueil"),
 		TotalGames: len(jeux),
 		Nouveautes: metier.Premiers(jeux, "date", 6),
@@ -161,7 +161,7 @@ func Catalogue(w http.ResponseWriter, r *http.Request) {
 	// 4. On remplit la "fiche de données" que catalogue.html attend (voir vues.go).
 	b := base(r, "Catalogue", "catalogue")
 	b.Query = c.Q
-	render(w, http.StatusOK, "catalogue.html", pageCatalogue{
+	render(w, r, http.StatusOK, "catalogue.html", pageCatalogue{
 		Base:           b,
 		Resultat:       resultat,
 		PerPage:        c.PerPage,
@@ -188,35 +188,31 @@ func Fiche(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// La description longue vient d'un 2e appel à FreeToGame. S'il échoue, ce n'est pas grave :
-	// on affiche quand même la page (Detail reste nil et le gabarit garde la description courte).
-	detail, _ := metier.DetailParID(id) // l'erreur est déjà écrite dans le terminal par le cache (api/memoire.go)
-
-	// Les joueurs, la courbe et le bouton magasin (Steam, Epic Games ou FreeToGame) : voir metier/fiche.go.
+	// La description, les joueurs et le bouton magasin (Steam, Epic Games ou FreeToGame) : voir metier/fiche.go.
 	// Si le jeu est absent (ou si l'API ne répond pas), les blocs restent vides et le gabarit les masque.
 	infos := metier.PreparerFiche(jeu)
 
 	page := pageFiche{
 		Base:          base(r, jeu.Title, "catalogue"),
-		DonneesCensus: donneesCensus(infos.Frequentation),
+		Frequentation: infos.Frequentation,
 		Game:          infos.Jeu,
-		Detail:        detail,
+		Description:   infos.Description,
 		LienBouton:    infos.Lien,
 		LibelleLien:   infos.Libelle,
 	}
+	page.ChartSVG, page.Plus, page.Moins = courbeJours(page.Lang, infos.Frequentation.Points)
 	// AvecCensus / AvecFortnite ajoutent la source utilisée dans le pied de page.
-	page.AvecCensus = infos.Source == metier.SourceCensus
-	page.AvecFortnite = infos.Source == metier.SourceFortnite
+	page.AvecCensus, page.AvecFortnite = infos.AvecCensus, infos.AvecFortnite
 
-	render(w, http.StatusOK, "fiche.html", page)
+	render(w, r, http.StatusOK, "fiche.html", page)
 }
 
 // APropos : page statique, pas besoin de données.
 func APropos(w http.ResponseWriter, r *http.Request) {
-	render(w, http.StatusOK, "apropos.html", base(r, "À propos", "apropos"))
+	render(w, r, http.StatusOK, "apropos.html", base(r, "À propos", "apropos"))
 }
 
-// Statique sert les fichiers du dossier static/ (style.css, images) tels quels.
+// Statique sert les fichiers du dossier static/ (CSS, images) tels quels.
 func Statique() http.Handler {
 	fichiers := http.StripPrefix("/static/", http.FileServer(http.Dir("static")))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

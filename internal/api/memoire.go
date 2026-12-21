@@ -45,23 +45,19 @@ func (m *memoire[K, V]) obtenir(cle K, charger func() (V, error)) (V, error) {
 	if e.ok && time.Since(e.date) < m.duree {
 		return e.valeur, nil // 1. donnée récente
 	}
+	err := fmt.Errorf("%s indisponible (nouvel essai bientôt)", m.nom)
 	if time.Since(e.echec) >= m.pauseEchec { // pas d'échec récent : on peut rappeler l'API
-		v, err := charger()
-		if err == nil {
+		var v V
+		if v, err = charger(); err == nil {
 			m.entrees[cle] = entree[V]{valeur: v, ok: true, date: time.Now()}
 			return v, nil // 2. nouvelle donnée
 		}
 		log.Println(m.nom, ":", err)
 		e.echec = time.Now()
 		m.entrees[cle] = e
-		if !e.ok {
-			var rien V
-			return rien, err
-		}
 	}
 	if e.ok {
 		return e.valeur, nil // 3. ancienne donnée, faute de mieux
 	}
-	var rien V
-	return rien, fmt.Errorf("%s indisponible (nouvel essai bientôt)", m.nom)
+	return e.valeur, err // aucune donnée : e.valeur est vide
 }

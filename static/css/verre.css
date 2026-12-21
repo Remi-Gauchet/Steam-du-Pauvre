@@ -1,0 +1,136 @@
+/* ===== verre.css =====
+   L'effet verre dépoli des cartes et des blocs.
+   À charger EN DERNIER : il remplace des styles définis dans les autres fichiers. */
+
+/* ===== VERRE DÉPOLI (frosted glass) =====
+   Un seul matériau « verre épais à biseau », en deux teintes :
+   - verre CLAIR : cartes de jeux + bloc « À propos du jeu »
+   - verre NOIR  : bloc des filtres du catalogue + bloc « Fiche du jeu » + graphique des joueurs
+   La structure est commune ; seules les variables --v-… changent d'une teinte à l'autre.
+   Trois couches :
+   1. le bloc lui-même : surface translucide, bordure épaisse, halo et reflets intérieurs (box-shadow)
+   2. ::before : coloration du verre, SOUS le contenu (z-index:-1, gardé dans le bloc grâce à isolation:isolate)
+   3. ::after  : biseau et reflets sur les 4 bords + lumière concentrée, PAR-DESSUS le contenu
+   Le verre est transparent : en thème clair, c'est le fond clair qui transparaît.
+   Chargé en dernier pour passer devant les styles « pixel » (.pix, .carte, .joueurs…) des autres fichiers. */
+
+/* --- Réglages du verre CLAIR --- */
+.carte,
+.bloc:not(.graph){
+  --v-fond:rgba(120,25,75,.045);
+  --v-bord:rgba(255,255,255,.42);
+  --v-bord-survol:rgba(255,255,255,.6);
+  --v-halo:rgba(255,255,255,.65);
+  --v-lueur:rgba(210,205,255,.22);
+  --v-reflet:1;                               /* intensité des reflets (1 = normal) */
+  --v-teinte:
+    radial-gradient(ellipse at 70% 28%,rgba(185,220,255,.30),transparent 45%),
+    radial-gradient(ellipse at 12% 55%,rgba(100,0,48,.20),transparent 62%),
+    linear-gradient(180deg,rgba(255,255,255,.09),transparent 35%,rgba(75,0,42,.12));
+}
+
+/* --- Réglages du verre NOIR --- */
+.filtres,
+.joueurs,
+.bloc.graph{
+  --v-fond:rgba(0,0,0,.55);
+  --v-bord:rgba(255,255,255,.30);
+  --v-bord-survol:rgba(255,255,255,.45);
+  --v-halo:rgba(255,255,255,.45);
+  --v-lueur:rgba(210,205,255,.14);
+  --v-reflet:.75;                             /* reflets un peu plus discrets sur le noir */
+  --v-teinte:
+    radial-gradient(ellipse at 70% 28%,rgba(185,220,255,.12),transparent 45%),
+    radial-gradient(ellipse at 12% 55%,rgba(0,0,0,.25),transparent 62%),
+    linear-gradient(180deg,rgba(255,255,255,.05),transparent 35%,rgba(0,0,0,.20));
+  /* texte clair, même en thème clair, pour rester lisible sur le noir
+     (.joueurs le faisait déjà, voir « Ces surfaces restent sombres » dans base.css) */
+  --texte:#f3efff; --discret:#c9c1f0; --champ-bg:#05030f; --lien:#3df5ff; --focus:#ffd84a; --nuit-3:#2c2460;
+  --h2:#ffd84a; --live:#5dff7a; --rouge:#ff5a6e;
+  color:var(--texte);
+}
+/* le graphique laisse voir le verre au lieu de son fond noir plein */
+.bloc.graph svg{background:transparent}
+
+/* --- Le matériau, commun aux deux teintes --- */
+.carte,
+.bloc,
+.filtres,
+.joueurs{
+  position:relative;
+  isolation:isolate;
+  border-radius:40px;
+  background:var(--v-fond);
+  -webkit-backdrop-filter:blur(8px) saturate(135%);  /* Safari */
+  backdrop-filter:blur(8px) saturate(135%);          /* floute ce qui est DERRIÈRE le bloc */
+  border:3px solid var(--v-bord);                    /* bordure épaisse multicouche */
+  box-shadow:
+    0 0 2px 1px var(--v-halo),
+    0 0 12px var(--v-lueur),
+    inset 0 2px 3px rgba(255,255,255,calc(.75 * var(--v-reflet))),
+    inset 0 -3px 5px rgba(255,255,255,calc(.3 * var(--v-reflet))),
+    inset 3px 0 5px rgba(255,255,255,calc(.32 * var(--v-reflet))),
+    inset -3px 0 5px rgba(255,255,255,calc(.28 * var(--v-reflet))),
+    0 18px 35px rgba(0,0,0,.25);
+}
+
+/* Coloration du verre (sous le contenu) */
+.carte::before,
+.bloc::before,
+.filtres::before,
+.joueurs::before{
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:var(--v-teinte);
+}
+
+/* Biseau et reflets du verre (par-dessus le contenu, comme de vrais reflets sur une vitre) */
+.carte::after,
+.bloc::after,
+.filtres::after,
+.joueurs::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,calc(.48 * var(--v-reflet))),transparent 7%),    /* reflet supérieur */
+    linear-gradient(90deg,rgba(255,255,255,calc(.36 * var(--v-reflet))),transparent 2.5%),   /* reflet gauche */
+    linear-gradient(270deg,rgba(255,255,255,calc(.28 * var(--v-reflet))),transparent 2%),    /* reflet droit */
+    linear-gradient(0deg,rgba(255,255,255,calc(.20 * var(--v-reflet))),transparent 4%),      /* reflet inférieur */
+    radial-gradient(ellipse at 72% 30%,rgba(220,240,255,calc(.28 * var(--v-reflet))),transparent 45%); /* lumière concentrée */
+  box-shadow:
+    inset 0 0 5px 2px rgba(255,255,255,calc(.45 * var(--v-reflet))),
+    inset 0 0 15px rgba(190,220,255,.16);
+}
+/* Les reflets des grands blocs : bandes de bord en pixels, pas en %,
+   sinon sur un bloc très large ou très haut elles deviennent énormes */
+.bloc::after,
+.filtres::after,
+.joueurs::after{
+  background:
+    linear-gradient(180deg,rgba(255,255,255,calc(.48 * var(--v-reflet))),transparent 18px),
+    linear-gradient(90deg,rgba(255,255,255,calc(.36 * var(--v-reflet))),transparent 9px),
+    linear-gradient(270deg,rgba(255,255,255,calc(.28 * var(--v-reflet))),transparent 8px),
+    linear-gradient(0deg,rgba(255,255,255,calc(.20 * var(--v-reflet))),transparent 12px),
+    radial-gradient(ellipse at 72% 30%,rgba(220,240,255,calc(.28 * var(--v-reflet))),transparent 45%);
+}
+
+/* --- Cartes de jeux : détails --- */
+.carte{
+  overflow:hidden;                            /* l'image suit les coins arrondis */
+  transition:transform .25s ease,border-color .25s ease;
+}
+.carte:hover{transform:translateY(-4px);border-color:var(--v-bord-survol)}
+.carte img{border-bottom:1px solid rgba(255,255,255,.3)}
+/* Les grands blocs : un peu plus d'espace intérieur pour que le contenu ne touche pas les coins arrondis */
+.bloc,.filtres{padding:1.5rem 1.75rem}
+.joueurs{padding:1.5rem}
+/* étiquettes (genre, plateforme) en petites pastilles de verre */
+.carte .tag{
+  border-radius:999px;padding:0 .65rem;
+  background:rgba(255,255,255,.10);
+  border:1px solid rgba(255,255,255,.30);
+}
+
+/* Navigateur sans backdrop-filter : on rend le verre plus opaque pour que le texte reste lisible */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .carte,.bloc:not(.graph){background:var(--nuit-2)}
+  .filtres,.joueurs,.bloc.graph{background:rgba(0,0,0,.88)}
+}

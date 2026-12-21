@@ -19,13 +19,13 @@ import (
 	"SteamDuPauvre/internal/metier"
 )
 
-// Base : les trois champs que TOUTES les pages doivent envoyer (utilisés par layout.html).
+// Base : les champs que TOUTES les pages doivent envoyer (utilisés par layout.html).
 type Base struct {
-	Titre  string // titre de l'onglet
-	Nav    string // "accueil", "catalogue", "favoris", "apropos", "FAQ" : surligne le menu
-	Query  string // texte de la recherche (vide si aucune)
-	Theme  string // "light", "dark" ou "" (= on suit l'appareil) : lu dans le cookie, voir themeDe
-	Langue string // "fr" ou "en" : lu dans l'adresse (?lang=) ou le cookie, voir langueDe
+	Titre string // titre de l'onglet
+	Nav   string // "accueil", "catalogue", "favoris", "apropos", "faq" : surligne le menu
+	Query string // texte de la recherche (vide si aucune)
+	Theme string // "light", "dark" ou "" (= on suit l'appareil) : lu dans le cookie, voir themeDe
+	Lang  string // "fr" ou "en" : lu dans l'adresse (?lang=) ou le cookie, voir langueDe
 
 	ThemeAnime bool // true juste après un clic sur l'interrupteur jour / nuit : le CSS joue son animation
 
@@ -51,30 +51,15 @@ type pageCatalogue struct {
 	HasPlayers                  bool // true quand les jeux ont un nombre de joueurs (2e API) : ajoute le tri par joueurs
 }
 
-// DonneesCensus : les joueurs d'un jeu, prêts pour fiche.html (chiffres de la couche metier + courbe SVG).
-type DonneesCensus struct {
-	Census      *metier.Census // nil si pas de nombre de joueurs
-	ChartSVG    template.HTML  // vide si pas assez d'historique
-	Plus        *Extreme       // jour le plus joué (nil si pas de courbe)
-	Moins       *Extreme       // jour le moins joué (nil si pas de courbe)
-	TitreCourbe string         // titre du graphique ("" = titre habituel de The Game Census)
-	Absent      bool           // true seulement si le jeu n'est pas référencé par The Game Census
-}
-
-// donneesCensus dessine la courbe à partir des chiffres reçus de la couche metier.
-func donneesCensus(f metier.Frequentation) DonneesCensus {
-	d := DonneesCensus{Census: f.Census, TitreCourbe: f.TitreCourbe, Absent: f.Absent}
-	d.ChartSVG, d.Plus, d.Moins = courbeJours(f.Points)
-	return d
-}
-
 type pageFiche struct {
 	Base
-	DonneesCensus // joueurs, courbe, extrêmes, titre de la courbe, Absent (voir plus haut)
-	Game          metier.Jeu
-	Detail        *metier.JeuDetail // nil si la route /api/game?id= a échoué : la fiche garde la description courte
-	LienBouton    string            // adresse du bouton du bas (Steam, Epic Games ou FreeToGame)
-	LibelleLien   string            // texte du bouton
+	metier.Frequentation // les joueurs : Census, TitreCourbe, Absent... (voir api/census.go)
+	Game                 metier.Jeu
+	Description          string        // en anglais : traduite par le gabarit
+	ChartSVG             template.HTML // la courbe des joueurs (vide si pas assez d'historique)
+	Plus, Moins          *Extreme      // jours le plus et le moins joués (nil si pas de courbe)
+	LienBouton           string        // adresse du bouton du bas (Steam, Epic Games ou FreeToGame)
+	LibelleLien          string        // texte du bouton
 }
 
 // vueCoeur : la mini-page /coeur (le cœur seul, affiché dans une iframe sur la fiche).
@@ -99,12 +84,8 @@ type pageErreur struct {
 }
 
 // render lit les gabarits à chaque appel (pratique : on modifie le HTML, on rafraîchit la page).
-func render(w http.ResponseWriter, code int, nom string, data any) {
-	// La langue de la page : toutes nos pages contiennent Base, qui a la méthode Lang().
-	lang := "fr"
-	if l, ok := data.(interface{ Lang() string }); ok {
-		lang = l.Lang()
-	}
+func render(w http.ResponseWriter, r *http.Request, code int, nom string, data any) {
+	lang := langueDe(r)
 	if lang == "en" && nom == "apropos.html" {
 		nom = "apropos.en.html" // la page « À propos » a une version anglaise entière
 	}
@@ -147,7 +128,7 @@ func render(w http.ResponseWriter, code int, nom string, data any) {
 // base remplit les champs communs à toutes les pages (thème et langue lus dans les cookies).
 func base(r *http.Request, titre, nav string) Base {
 	return Base{
-		Titre: titre, Nav: nav, Theme: themeDe(r), Langue: langueDe(r),
+		Titre: titre, Nav: nav, Theme: themeDe(r), Lang: langueDe(r),
 		ThemeAnime: lireCookie(r, cookieAnime, animeValide) != "",
 	}
 }

@@ -1,0 +1,62 @@
+/* ===== fiche.css =====
+   La fiche d'un jeu : infos, joueurs, graphique, cœur des favoris. */
+
+/* ----- Fiche ----- */
+.fiche-tete{display:grid;gap:1.5rem;grid-template-columns:1.4fr 1fr;margin-bottom:2rem}
+.fiche-tete img{width:100%;border:4px solid var(--texte);box-shadow:6px 6px 0 var(--ombre)}
+.joueurs{position:relative;padding:1.25rem;text-align:center;background:var(--ombre);border-color:var(--vert)}
+.joueurs .compteur{font-size:clamp(1rem,2.4vw,1.6rem)}
+.infos{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1rem;margin:1rem 0 0;text-align:left}
+.infos dt{color:var(--discret)} .infos dd{margin:0}
+
+.graph svg{width:100%;height:auto;shape-rendering:crispEdges;background:var(--ombre)}
+.graph svg .courbe{stroke:var(--vert);fill:none;stroke-width:3}
+.graph svg text{fill:var(--texte);font-family:var(--corps);font-size:14px}
+
+.sans-census{color:var(--discret);margin-bottom:2rem}
+.extreme{margin:.75rem 0 0}
+.extreme-max{color:var(--live)}
+.extreme-min{color:var(--rouge)}
+
+@media (max-width:760px){.fiche-tete{grid-template-columns:1fr}}
+.note-trad{font-size:.85rem;opacity:.7;margin-top:.5rem}
+
+/* ----- Le cœur de la fiche (gris = pas favori, rouge = favori) -----
+   Cœur animé adapté de Uiverse.io (catraco, licence MIT) : voir CREDITS.md.
+   Le cœur vit dans sa propre petite page (/coeur, voir coeur.html), affichée dans une iframe sur la fiche :
+   cliquer dessus ne recharge que l'iframe, la fiche ne défile donc pas. Pas de JavaScript :
+   l'animation se joue grâce à la classe "anime", posée par le serveur juste après « ajouter aux favoris ».
+   L'iframe fait 140px de côté : la place du cœur (50px) + celle de l'animation qui déborde autour. */
+.cadre-favori{position:absolute;top:calc(.6rem - 45px);right:calc(.7rem - 45px);width:140px;height:140px;
+  border:0;background:transparent;overflow:hidden;z-index:1}
+/* La mini-page dans l'iframe : fond transparent, pas de décor, le cœur centré */
+body.cadre-coeur{background:none;min-height:0;height:100vh;overflow:hidden;align-items:center;justify-content:center}
+body.cadre-coeur::before,body.cadre-coeur::after{content:none}
+.coeur-fiche{margin:0}
+.coeur{position:relative;display:inline-flex;align-items:center;justify-content:center;width:50px;height:50px;
+  background:none;border:0;box-shadow:none;padding:0;line-height:0;cursor:pointer}
+.coeur:hover,.coeur:active{background:none;box-shadow:none;transform:none}
+.coeur svg{position:absolute;pointer-events:none}
+.coeur .svg-outline,.coeur .svg-filled{width:40px;height:40px;fill:var(--coeur-off);
+  filter:drop-shadow(3px 3px 0 var(--ombre));transition:transform .3s}
+.coeur:hover .svg-outline,.coeur:hover .svg-filled{transform:scale(1.12)}
+.coeur .svg-filled,.coeur .svg-celebrate{display:none}
+.coeur.est-favori .svg-outline,.coeur.est-favori .svg-filled{fill:var(--coeur-on)}
+.coeur.est-favori .svg-filled{display:block}
+.coeur .svg-celebrate{width:100px;height:100px;stroke:var(--coeur-on);fill:var(--coeur-on);stroke-width:2px}
+.coeur-fiche.anime .coeur.est-favori .svg-filled{animation:coeur-rempli 1s}
+.coeur-fiche.anime .coeur.est-favori .svg-celebrate{display:block;animation:coeur-fete .5s forwards}
+@keyframes coeur-rempli{
+  0%{transform:scale(0)}
+  25%{transform:scale(1.2)}
+  50%{transform:scale(1);filter:drop-shadow(3px 3px 0 var(--ombre)) brightness(1.5)}
+}
+@keyframes coeur-fete{
+  0%{transform:scale(0)}
+  50%{opacity:1;filter:brightness(1.5)}
+  100%{transform:scale(1.4);opacity:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .coeur-fiche.anime .coeur.est-favori .svg-filled{animation:none}
+  .coeur-fiche.anime .coeur.est-favori .svg-celebrate{display:none}
+}

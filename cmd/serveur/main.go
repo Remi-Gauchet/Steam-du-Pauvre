@@ -35,10 +35,10 @@ func main() {
 	metier.ChargerSauvegardeJoueurs()
 	metier.ChargerFavoris()                // la liste de favoris, relue depuis donnees/favoris.json
 	metier.LancerRafraichissementJoueurs() // démarre lui-même en arrière-plan
-	go metier.LancerTraduction()           // traduit les descriptions en français, en arrière-plan
+	metier.LancerTraduction()              // traduit les descriptions en français, en arrière-plan
 
 	mux := http.NewServeMux()
-	mux.Handle("/static/", web.Statique())        // style.css et les images, servis tels quels
+	mux.Handle("/static/", web.Statique())        // le CSS et les images, servis tels quels
 	mux.HandleFunc("/theme", web.HandleTheme)     // bouton « Mode clair / Mode sombre » (cookie, voir web/vues.go)
 	mux.HandleFunc("/langue", web.HandleLangue)   // bouton « EN / FR » (cookie, voir web/vues.go)
 	mux.HandleFunc("/catalogue", web.Catalogue)   // recherche, filtres, tri, pagination

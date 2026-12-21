@@ -8,22 +8,11 @@ package web
 import (
 	"net/http"
 	"strconv"
-	"strings"
 
 	"SteamDuPauvre/internal/metier"
 )
 
-// pageDeRetour décide où renvoyer le visiteur après le clic sur le cœur.
-// On n'accepte que des adresses de NOTRE site (liste blanche) : jamais un lien vers un site extérieur.
-func pageDeRetour(retour string, id int) string {
-	if strings.HasPrefix(retour, "/jeu?id=") || retour == "/favoris" || strings.HasPrefix(retour, "/catalogue") ||
-		strings.HasPrefix(retour, "/coeur?") {
-		return retour
-	}
-	return "/jeu?id=" + strconv.Itoa(id)
-}
-
-// BasculerFavori : POST /favori   (champs : id, action = "ajouter" ou "retirer", retour)
+// BasculerFavori : POST /favori   (champs : id, action = "ajouter" ou "retirer")
 func BasculerFavori(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", http.MethodPost)
@@ -54,14 +43,11 @@ func BasculerFavori(w http.ResponseWriter, r *http.Request) {
 		afficherErreur(w, r, err) // metier.ErrFavoriNonEnregistre : 500, écrite dans le terminal
 		return
 	}
-	retour := pageDeRetour(r.PostForm.Get("retour"), id)
 	// Le cœur de la fiche est dans une iframe (page /coeur) : on recharge seulement cette petite page,
 	// la fiche autour ne bouge donc pas. Après un ajout, &anime=1 fait jouer l'animation du cœur.
-	if strings.HasPrefix(retour, "/coeur?") {
-		retour = "/coeur?id=" + strconv.Itoa(id)
-		if action == "ajouter" {
-			retour += "&anime=1"
-		}
+	retour := "/coeur?id=" + strconv.Itoa(id)
+	if action == "ajouter" {
+		retour += "&anime=1"
 	}
 	// 303 : le navigateur revient sur la page en GET (un rafraîchissement ne renvoie pas le formulaire)
 	http.Redirect(w, r, retour, http.StatusSeeOther)
@@ -81,7 +67,7 @@ func Coeur(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store") // jamais de vieux cœur : toujours l'état actuel (gris ou rouge)
-	render(w, http.StatusOK, "coeur.html", vueCoeur{
+	render(w, r, http.StatusOK, "coeur.html", vueCoeur{
 		Base:      base(r, "Favori", ""),
 		ID:        id,
 		Title:     jeu.Title,
@@ -98,5 +84,5 @@ func PageFavoris(w http.ResponseWriter, r *http.Request) {
 	}
 	// jeux est déjà une copie (voir metier.CollectionAvecJoueurs) : on peut la filtrer sur place.
 	liste := metier.GarderFavoris(jeux)
-	render(w, http.StatusOK, "favoris.html", vueFavoris{Base: base(r, "Favoris", "favoris"), Games: liste})
+	render(w, r, http.StatusOK, "favoris.html", vueFavoris{Base: base(r, "Favoris", "favoris"), Games: liste})
 }

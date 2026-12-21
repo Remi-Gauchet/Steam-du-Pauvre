@@ -93,31 +93,22 @@ func decouper(texte string) []string {
 // ok == false : pas encore prête (le texte est mis en file, on affichera l'original en attendant).
 // enCours == true : au moins un morceau est VRAIMENT en attente de traduction (la page peut se rafraîchir toute seule).
 func TraduireDescription(texte string, prioritaire bool) (fr string, ok bool, enCours bool) {
-	texte = strings.Join(strings.Fields(texte), " ")
-	if texte == "" {
-		return "", true, false
-	}
 	morceaux := decouper(texte)
 	trad.mu.Lock()
 	defer trad.mu.Unlock()
 
-	resultat := make([]string, 0, len(morceaux))
-	complet := true
+	var traduits []string
 	for _, m := range morceaux {
 		if fr, ok := trad.cache[m]; ok {
-			resultat = append(resultat, fr)
-			continue
-		}
-		complet = false
-		trad.enfilerSansVerrou(m, prioritaire)
-		if trad.enAttente[m] { // pas abandonné, pas refusé (file pleine) : il sera bien traduit
+			traduits = append(traduits, fr)
+		} else if trad.enfilerSansVerrou(m, prioritaire) {
 			enCours = true
 		}
 	}
-	if !complet {
-		return texte, false, enCours
+	if len(traduits) < len(morceaux) {
+		return strings.Join(morceaux, " "), false, enCours
 	}
-	return strings.Join(resultat, " "), true, false
+	return strings.Join(traduits, " "), true, false
 }
 
 // QuotaBloque : true si MyMemory a dit « limite du jour atteinte » (inutile alors de rafraîchir la page).
@@ -127,16 +118,15 @@ func QuotaBloque() bool {
 	return time.Now().Before(trad.bloqueJusqua)
 }
 
-// enfilerSansVerrou : le mutex doit DÉJÀ être pris par l'appelant.
-func (tr *traducteur) enfilerSansVerrou(morceau string, prioritaire bool) {
+// enfilerSansVerrou met un morceau en file. Elle retourne true s'il sera bien traduit,
+// false s'il est refusé (abandonné récemment, ou file pleine).
+// Le mutex doit DÉJÀ être pris par l'appelant.
+func (tr *traducteur) enfilerSansVerrou(morceau string, prioritaire bool) bool {
 	if tr.enAttente[morceau] {
-		return
+		return true
 	}
-	if fin, ok := tr.abandon[morceau]; ok && time.Now().Before(fin) {
-		return
-	}
-	if len(tr.haute)+len(tr.basse) >= fileMax {
-		return
+	if time.Now().Before(tr.abandon[morceau]) || len(tr.haute)+len(tr.basse) >= fileMax {
+		return false
 	}
 	tr.enAttente[morceau] = true
 	if prioritaire {
@@ -148,17 +138,17 @@ func (tr *traducteur) enfilerSansVerrou(morceau string, prioritaire bool) {
 	case tr.reveil <- struct{}{}: // réveille un travailleur
 	default: // ils sont déjà tous réveillés
 	}
+	return true
 }
 
 // ---------- Le travailleur en arrière-plan ----------
 
-// LancerTraduction : à lancer avec « go » au démarrage (voir cmd/serveur/main.go).
+// LancerTraduction relit les traductions déjà faites, puis démarre les travailleurs en arrière-plan.
 func LancerTraduction() {
 	chargerTraductions()
-	for i := 1; i < nbTravailleurs; i++ {
+	for range nbTravailleurs {
 		go travailleur()
 	}
-	travailleur()
 }
 
 // travailleur : prend un morceau dans la file, le traduit, recommence. Plusieurs tournent en même temps.
@@ -179,41 +169,48 @@ func travailleur() {
 		}
 
 		fr, err := api.TraduireMyMemory(morceau)
-
-		trad.mu.Lock()
-		switch {
-		case err == nil:
-			trad.cache[morceau] = fr
-			delete(trad.enAttente, morceau)
-			delete(trad.echecs, morceau)
-		case errors.Is(err, api.ErrQuota):
-			log.Println("traduction : quota MyMemory atteint, pause d'une heure")
-			trad.bloqueJusqua = time.Now().Add(pauseApresQuota)
-			trad.haute = append([]string{morceau}, trad.haute...) // on le retraduira plus tard
-		default:
-			log.Println("traduction :", err)
-			trad.echecs[morceau]++
-			if trad.echecs[morceau] >= essaisTraduction {
-				delete(trad.enAttente, morceau)
-				delete(trad.echecs, morceau)
-				trad.abandon[morceau] = time.Now().Add(pauseApresAbandon)
-			} else {
-				trad.basse = append(trad.basse, morceau)
-			}
-		}
-		var sauvegarde map[string]string
 		if err == nil {
-			sauvegarde = maps.Clone(trad.cache) // copie : on écrit le fichier sans bloquer les pages
-		}
-		trad.mu.Unlock()
-
-		if sauvegarde != nil {
-			if err := stockage.SauvegarderTraductions(sauvegarde); err != nil {
-				log.Println("traductions :", err)
-			}
+			trad.garder(morceau, fr)
+		} else {
+			trad.noterEchec(morceau, err)
 		}
 		time.Sleep(pauseEntreAppels)
 	}
+}
+
+// garder retient une traduction, puis sauvegarde toutes les traductions dans le fichier.
+func (tr *traducteur) garder(morceau, fr string) {
+	tr.mu.Lock()
+	tr.cache[morceau] = fr
+	delete(tr.enAttente, morceau)
+	delete(tr.echecs, morceau)
+	copie := maps.Clone(tr.cache) // copie : on écrit le fichier sans bloquer les pages
+	tr.mu.Unlock()
+
+	if err := stockage.SauvegarderTraductions(copie); err != nil {
+		log.Println("traductions :", err)
+	}
+}
+
+// noterEchec remet le morceau en file pour plus tard, ou l'abandonne après trop d'échecs.
+func (tr *traducteur) noterEchec(morceau string, err error) {
+	tr.mu.Lock()
+	defer tr.mu.Unlock()
+	if errors.Is(err, api.ErrQuota) {
+		log.Println("traduction : quota MyMemory atteint, pause d'une heure")
+		tr.bloqueJusqua = time.Now().Add(pauseApresQuota)
+		tr.haute = append([]string{morceau}, tr.haute...) // on le retraduira plus tard
+		return
+	}
+	log.Println("traduction :", err)
+	tr.echecs[morceau]++
+	if tr.echecs[morceau] < essaisTraduction {
+		tr.basse = append(tr.basse, morceau)
+		return
+	}
+	delete(tr.enAttente, morceau)
+	delete(tr.echecs, morceau)
+	tr.abandon[morceau] = time.Now().Add(pauseApresAbandon)
 }
 
 // prendreSansVerrou retire le prochain morceau de la file (celles de la fiche d'abord).

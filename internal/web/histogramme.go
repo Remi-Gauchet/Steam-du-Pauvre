@@ -5,7 +5,7 @@ package web
 // Go fait tous les calculs : compter les jeux de chaque genre (metier.CompteParGenre), ranger les bâtons du plus petit
 // au plus grand, calculer leur hauteur et leurs couleurs.
 // Le dessin en 3D, le changement de couleur et la petite étiquette au survol sont faits en CSS
-// (section « Histogramme 3D » de style.css) : aucun JavaScript.
+// (section « Histogramme 3D » de accueil.css)
 
 import (
 	"cmp"
@@ -81,7 +81,7 @@ func batonsGenres(jeux []metier.Jeu) []Baton {
 		// Le dégradé suit la diagonale : 0 en bas à gauche (bleu), 1 en haut à droite (violet).
 		bas := melange(x / 2)
 		haut := melange((x + y) / 2)
-		// --r : la longueur de la barre dans le graphique couché du téléphone, de 0 à 1 (voir style.css).
+		// --r : la longueur de la barre dans le graphique couché du téléphone, de 0 à 1 (voir accueil.css).
 		b.Style = template.HTMLAttr(fmt.Sprintf(`style="--h:%dpx;--l:%dpx;--r:%.3f;--bas:%s;--haut:%s"`,
 			hauteur, largeur, y, bas, haut))
 	}
