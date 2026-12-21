@@ -22,7 +22,6 @@ import (
 // Les types de la couche api, renommés ici : la couche web n'a besoin d'importer QUE metier.
 type (
 	Jeu           = api.Jeu
-	JeuDetail     = api.JeuDetail
 	Census        = api.Census
 	PointJour     = api.PointJour
 	Frequentation = api.Frequentation
@@ -80,11 +79,6 @@ func JeuParID(id int) (Jeu, error) {
 		}
 	}
 	return Jeu{}, ErrJeuIntrouvable
-}
-
-// DetailParID retourne la description longue d'un jeu.
-func DetailParID(id int) (*JeuDetail, error) {
-	return api.Detail(id)
 }
 
 // Filtrer retourne une NOUVELLE liste avec les jeux qui passent la recherche ET tous les filtres :

@@ -35,7 +35,7 @@ func main() {
 	metier.ChargerSauvegardeJoueurs()
 	metier.ChargerFavoris()                // la liste de favoris, relue depuis donnees/favoris.json
 	metier.LancerRafraichissementJoueurs() // démarre lui-même en arrière-plan
-	go metier.LancerTraduction()           // traduit les descriptions en français, en arrière-plan
+	metier.LancerTraduction()              // traduit les descriptions en français, en arrière-plan
 
 	mux := http.NewServeMux()
 	mux.Handle("/static/", web.Statique())        // style.css et les images, servis tels quels

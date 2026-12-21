@@ -315,7 +315,7 @@ main > section + section{margin-top:var(--ecart-section)}
 .infos dt{color:var(--discret)} .infos dd{margin:0}
 .bloc{padding:1.25rem;margin-bottom:2rem}
 .graph svg{width:100%;height:auto;shape-rendering:crispEdges;background:var(--ombre)}
-.graph svg .barre{fill:var(--rose)} .graph svg .courbe{stroke:var(--vert);fill:none;stroke-width:3}
+.graph svg .courbe{stroke:var(--vert);fill:none;stroke-width:3}
 .graph svg text{fill:var(--texte);font-family:var(--corps);font-size:14px}
 :root{--rouge:#ff4d4d}
 .sans-census{color:var(--discret);margin-bottom:2rem}

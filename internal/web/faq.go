@@ -59,5 +59,5 @@ func placerSurSphere(questions []PostIt) []PostIt {
 
 // FAQ : GET /faq.
 func FAQ(w http.ResponseWriter, r *http.Request) {
-	render(w, http.StatusOK, "faq.html", pageFAQ{Base: base(r, "FAQ", "faq"), PostIts: postIts})
+	render(w, r, http.StatusOK, "faq.html", pageFAQ{Base: base(r, "FAQ", "faq"), PostIts: postIts})
 }

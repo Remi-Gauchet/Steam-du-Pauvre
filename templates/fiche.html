@@ -27,9 +27,8 @@
 </section>
 <section class="bloc pix"><h2>{{t "À propos du jeu"}}</h2>
   {{/* Le texte vient de FreeToGame, en anglais : en français, tdesc donne la traduction si elle est prête (voir traduction.go) */}}
-  {{$desc := .ShortDescription}}{{if and $.Detail $.Detail.Description}}{{$desc = $.Detail.Description}}{{end}}
-  <p>{{tdesc $desc}}</p>
-  {{with notedesc $desc}}<p class="note-trad">{{.}}</p>{{end}}
+  <p>{{tdesc $.Description}}</p>
+  {{with notedesc $.Description}}<p class="note-trad">{{.}}</p>{{end}}
 </section>
 {{end}}
 

@@ -75,5 +75,5 @@ func afficherErreur(w http.ResponseWriter, r *http.Request, err error) {
 	if code == http.StatusInternalServerError {
 		log.Println(r.Method, r.URL.Path, ":", err)
 	}
-	render(w, code, "erreur.html", pageErreur{Base: base(r, "Erreur", ""), Code: code, Message: message})
+	render(w, r, code, "erreur.html", pageErreur{Base: base(r, "Erreur", ""), Code: code, Message: message})
 }

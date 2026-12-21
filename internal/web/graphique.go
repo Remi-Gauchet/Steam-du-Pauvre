@@ -25,12 +25,13 @@ type Extreme struct {
 
 // courbeJours est la fonction à appeler : elle dessine la courbe et retrouve le jour le plus joué
 // et le jour le moins joué. S'il y a moins de 2 jours, le dessin est vide et les deux extrêmes valent nil.
-func courbeJours(points []metier.PointJour) (svg template.HTML, plus, moins *Extreme) {
+// lang : la langue des textes du dessin (noms de mois).
+func courbeJours(lang string, points []metier.PointJour) (svg template.HTML, plus, moins *Extreme) {
 	if len(points) < 2 || !points[len(points)-1].Date.After(points[0].Date) {
 		return "", nil, nil // moins de 2 jours différents : rien à relier
 	}
 	imax, imin := indicesExtremes(points)
-	return graphiqueJours(points, imax, imin), nouvelExtreme(points[imax]), nouvelExtreme(points[imin])
+	return graphiqueJours(lang, points, imax, imin), nouvelExtreme(points[imax]), nouvelExtreme(points[imin])
 }
 
 // nouvelExtreme met un jour en forme pour l'affichage.
@@ -78,6 +79,7 @@ func espaces(n int) string {
 }
 
 // moisCourts : les noms de mois affichés sous la courbe (assez courts pour tenir 12 fois côte à côte).
+// Leur traduction est dans la table anglais de langue.go.
 var moisCourts = [...]string{"janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."}
 
 // pasGraduation choisit l'écart entre deux graduations, parmi des valeurs "rondes" (1, 2 ou 5 × 10, 100, 1000...).
@@ -113,7 +115,7 @@ const (
 
 // graphiqueJours dessine la courbe jour par jour (au moins 2 jours différents : courbeJours le vérifie).
 // imax et imin : positions du jour le plus joué et du jour le moins joué.
-func graphiqueJours(points []metier.PointJour, imax, imin int) template.HTML {
+func graphiqueJours(lang string, points []metier.PointJour, imax, imin int) template.HTML {
 	premierJour, dernierJour := points[0].Date, points[len(points)-1].Date
 	duree := dernierJour.Sub(premierJour).Hours()
 	jourMax, jourMin := points[imax], points[imin]
@@ -141,7 +143,7 @@ func graphiqueJours(points []metier.PointJour, imax, imin int) template.HTML {
 	mois := premiersDuMois(premierJour, dernierJour)
 
 	var b strings.Builder
-	b.WriteString(`<svg viewBox="0 0 600 206" role="img" aria-label="Nombre moyen de joueurs par jour">`)
+	fmt.Fprintf(&b, `<svg viewBox="0 0 600 206" role="img" aria-label="%s">`, t(lang, "Nombre moyen de joueurs par jour"))
 
 	// --- Graduation verticale : un trait + un nombre rond à chaque multiple du "pas".
 	pas := pasGraduation(vmax - vmin)
@@ -168,7 +170,7 @@ func graphiqueJours(points []metier.PointJour, imax, imin int) template.HTML {
 
 	// Noms de mois sous le graphique.
 	for _, m := range mois {
-		fmt.Fprintf(&b, `<text x="%.1f" y="180" text-anchor="middle">%s</text>`, x(m), moisCourts[m.Month()-1])
+		fmt.Fprintf(&b, `<text x="%.1f" y="180" text-anchor="middle">%s</text>`, x(m), t(lang, moisCourts[m.Month()-1]))
 	}
 
 	// Première et dernière date de l'historique, sur une ligne à part.

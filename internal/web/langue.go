@@ -18,14 +18,6 @@ import (
 	"SteamDuPauvre/internal/metier"
 )
 
-// Lang : "fr" ou "en" (Langue est vide quand on n'a rien rempli : français). Utilisable dans les gabarits : {{.Lang}}.
-func (b Base) Lang() string {
-	if b.Langue == "en" {
-		return "en"
-	}
-	return "fr"
-}
-
 // t traduit un texte du site (écrit en français) dans la langue demandée.
 func t(lang, texte string) string {
 	if lang != "en" {
@@ -101,23 +93,21 @@ func tp(lang, plateforme string) string {
 // anglais : texte français -> texte anglais.
 var anglais = map[string]string{
 	// --- haut et bas de page ---
-	"Retour à l'accueil": "Back to home",
-	"Menu principal":     "Main menu",
-	"Accueil":            "Home",
-	"Catalogue":          "Catalogue",
-	"À propos":           "About",
-	"FAQ":                "FAQ",
-	"Chercher un jeu…":   "Search a game…",
-	"Rechercher un jeu":  "Search for a game",
+	"Retour à l'accueil":  "Back to home",
+	"Menu principal":      "Main menu",
+	"Accueil":             "Home",
+	"Catalogue":           "Catalogue",
+	"À propos":            "About",
+	"FAQ":                 "FAQ",
+	"Chercher un jeu…":    "Search a game…",
+	"Rechercher un jeu":   "Search for a game",
 	"Lancer la recherche": "Run search",
-	"Mode clair":         "Light mode",
-	"Mode sombre":        "Dark mode",
-	"Voir mes favoris":   "My favourites",
-	"Passer en anglais":  "Switch to English",
-	"Passer en français": "Switch to French",
-	"Données :":          "Data:",
-	"et":                 "and",
-	"licence CC BY 4.0":  "CC BY 4.0 licence",
+	"Mode clair":          "Light mode",
+	"Mode sombre":         "Dark mode",
+	"Voir mes favoris":    "My favourites",
+	"Données :":           "Data:",
+	"et":                  "and",
+	"licence CC BY 4.0":   "CC BY 4.0 licence",
 	"Descriptions traduites automatiquement avec": "Descriptions automatically translated with",
 
 	// --- accueil ---
@@ -125,15 +115,14 @@ var anglais = map[string]string{
 	"Tous les jeux gratuits sur PC au même endroit : cherche, filtre et trouve le jeu qui te correspond.": "All the free PC games in one place: search, filter and find the game that suits you.",
 	"Voir le catalogue":           "See the catalogue",
 	"Chiffre clé":                 "Key figure",
-	"Jeux gratuits référencés":    "Free games listed",
 	"catalogue FreeToGame":        "FreeToGame catalogue",
 	"Quel est ton style de jeu ?": "What is your play style?",
 	"jeu":                         "game", "jeux": "games",
-	"Nombre de jeux par genre": "Number of games per genre",
+	"Nombre de jeux par genre":                      "Number of games per genre",
 	"Clique sur un bâton pour filtrer le catalogue": "Click a bar to filter the catalogue",
-	"Jeux référencés": "Games listed",
-	"Dernières sorties":        "Latest releases",
-	"Les plus joués":           "Most played",
+	"Jeux référencés":                               "Games listed",
+	"Dernières sorties":                             "Latest releases",
+	"Les plus joués":                                "Most played",
 
 	// --- catalogue ---
 	"Titre ou description": "Title or description",
@@ -194,7 +183,14 @@ var anglais = map[string]string{
 	"aux favoris":                   "to favourites",
 	"Pas de statistiques de joueurs pour ce jeu : il n'est pas référencé sur Steam (The Game Census).": "No player statistics for this game: it is not listed on Steam (The Game Census).",
 
+	// --- courbe des joueurs ---
+	"Nombre moyen de joueurs par jour": "Average number of players per day",
+	"janv.":                            "Jan", "févr.": "Feb", "mars": "Mar", "avr.": "Apr", "mai": "May", "juin": "Jun",
+	"juil.": "Jul", "août": "Aug", "sept.": "Sep", "oct.": "Oct", "nov.": "Nov", "déc.": "Dec",
+
 	// --- favoris ---
+	"Favori":      "Favourite",
+	"Favoris":     "Favourites",
 	"Mes favoris": "My favourites",
 	"Cette liste est commune à tous les visiteurs du site.":             "This list is shared by all the visitors of the site.",
 	"Aucun favori pour le moment":                                       "No favourites yet",
@@ -217,7 +213,6 @@ var anglais = map[string]string{
 
 	// --- erreurs ---
 	"Erreur":                      "Error",
-	"GAME OVER":                   "GAME OVER",
 	"Thème invalide.":             "Invalid theme.",
 	"Langue invalide.":            "Invalid language.",
 	"Cette adresse n'existe pas.": "This address does not exist.",

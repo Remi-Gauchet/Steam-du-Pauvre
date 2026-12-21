@@ -88,7 +88,20 @@ type aCharger struct {
 	avis    int // nombre d'avis Steam : sert à interroger les jeux les plus connus en premier
 }
 
-// rafraichirJoueurs interroge Census pour chaque jeu présent sur Steam.
+// jeuxSteam retourne les jeux présents dans l'index de Census, du plus connu au moins connu.
+func jeuxSteam(jeux []Jeu, index map[string]api.EntreeIndex) []aCharger {
+	var liste []aCharger
+	for _, j := range jeux {
+		// Fortnite n'est pas sur Steam : son nombre de joueurs vient d'Epic Games (api/fortnite.go).
+		if e, ok := index[api.Normaliser(j.Title)]; ok && !api.EstFortnite(j.Title) {
+			liste = append(liste, aCharger{idJeu: j.ID, steamID: e.AppID, avis: e.Avis})
+		}
+	}
+	slices.SortStableFunc(liste, func(a, b aCharger) int { return cmp.Compare(b.avis, a.avis) })
+	return liste
+}
+
+// rafraichirJoueurs interroge Epic Games pour Fortnite, puis Census pour chaque jeu présent sur Steam.
 func rafraichirJoueurs() {
 	// Quoi qu'il arrive, on indique à la fin que le rafraîchissement est terminé.
 	defer func() {
@@ -108,20 +121,13 @@ func rafraichirJoueurs() {
 		return
 	}
 
-	// La liste des jeux Steam, du plus connu au moins connu.
-	liste := []aCharger{}
-	for _, j := range jeux {
-		if api.EstFortnite(j.Title) {
-			// Fortnite n'est pas sur Steam : son nombre de joueurs vient d'Epic Games (api/fortnite.go).
-			if f, ok := api.FortnitePourJeu(); ok {
-				publierJoueurs(j.ID, f.Census.Current)
-			}
-		} else if e, ok := index[api.Normaliser(j.Title)]; ok {
-			liste = append(liste, aCharger{idJeu: j.ID, steamID: e.AppID, avis: e.Avis})
+	if i := slices.IndexFunc(jeux, func(j Jeu) bool { return api.EstFortnite(j.Title) }); i >= 0 {
+		if f, ok := api.FortnitePourJeu(); ok {
+			publierJoueurs(jeux[i].ID, f.Census.Current)
 		}
 	}
-	slices.SortStableFunc(liste, func(a, b aCharger) int { return cmp.Compare(b.avis, a.avis) })
 
+	liste := jeuxSteam(jeux, index)
 	debut := time.Now()
 	pause := pauseDepart
 	charges := 0

@@ -36,15 +36,7 @@ func EstFortnite(titre string) bool {
 }
 
 // serieFortnite appelle UNE route de l'API et retourne les points rangés du plus ancien au plus récent.
-// Si depuis est vide, l'API choisit sa période par défaut.
-func serieFortnite(adresse string, depuis, jusqua time.Time) ([]PointJour, error) {
-	if !depuis.IsZero() {
-		v := url.Values{}
-		v.Set("from", depuis.UTC().Format(time.RFC3339))
-		v.Set("to", jusqua.UTC().Format(time.RFC3339))
-		adresse += "?" + v.Encode()
-	}
-
+func serieFortnite(adresse string) ([]PointJour, error) {
 	// Pour la tranche en cours, l'API envoie "value": null, que Go lit comme 0.
 	var reponse struct {
 		Intervals []struct {
@@ -72,7 +64,7 @@ func serieFortnite(adresse string, depuis, jusqua time.Time) ([]PointJour, error
 // derniersConnectes : la dernière tranche de 10 minutes qui contient des joueurs
 // (celle en cours n'est pas terminée : l'API la renvoie à null).
 func derniersConnectes() (PointJour, error) {
-	recents, err := serieFortnite(urlFortniteMinute, time.Time{}, time.Time{})
+	recents, err := serieFortnite(urlFortniteMinute) // sans dates : l'API choisit sa période par défaut
 	if err != nil {
 		return PointJour{}, err
 	}
@@ -88,7 +80,11 @@ func derniersConnectes() (PointJour, error) {
 // son pic serait trop bas et fausserait "le jour le moins joué". On ne garde que les journées terminées.
 func joursTermines() ([]PointJour, error) {
 	maintenant := time.Now()
-	jours, err := serieFortnite(urlFortniteJour, maintenant.AddDate(0, 0, -joursFortnite), maintenant)
+	periode := url.Values{
+		"from": {maintenant.AddDate(0, 0, -joursFortnite).UTC().Format(time.RFC3339)},
+		"to":   {maintenant.UTC().Format(time.RFC3339)},
+	}
+	jours, err := serieFortnite(urlFortniteJour + "?" + periode.Encode())
 	if err != nil {
 		return nil, err
 	}
