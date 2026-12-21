@@ -212,7 +212,7 @@ func APropos(w http.ResponseWriter, r *http.Request) {
 	render(w, r, http.StatusOK, "apropos.html", base(r, "À propos", "apropos"))
 }
 
-// Statique sert les fichiers du dossier static/ (style.css, images) tels quels.
+// Statique sert les fichiers du dossier static/ (CSS, images) tels quels.
 func Statique() http.Handler {
 	fichiers := http.StripPrefix("/static/", http.FileServer(http.Dir("static")))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

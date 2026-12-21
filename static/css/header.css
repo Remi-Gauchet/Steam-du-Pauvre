@@ -1,0 +1,224 @@
+/* ===== header.css =====
+   Le haut de page : banderole, logo néon, menu, boutons, recherche, version téléphone. */
+
+/* ----- En-tête : marquee de borne d'arcade ----- */
+.entete{position:relative;text-align:center;
+  background:var(--ombre) url("../banderole-sombre-sanslogo.jpeg") center/cover no-repeat}
+/* Thème clair : banderole sans logo (celle du footer est dans footer.css) */
+:root[data-theme="light"] .entete{background-image:url("../banderole-claire-sanslogo.jpeg")}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme]) .entete{background-image:url("../banderole-claire-sanslogo.jpeg")}
+}
+/* Logo néon posé PAR-DESSUS les lignes CRT (body::after, z-index:99).
+   Les calques ont exactement le format de la banderole (2688×1512) avec le logo à sa place :
+   comme ils utilisent le même « center/cover » que le fond, ils restent toujours alignés, à n'importe quelle taille d'écran.
+   Deux couches : le néon allumé par-dessus, le néon éteint (tube sombre) dessous.
+   Allumé, le tube lumineux recouvre entièrement le tube sombre ; la couche du dessous sert aussi à précharger l'image.
+   pointer-events:none : les clics traversent le calque (menu, recherche, boutons). */
+.entete::before{content:"";position:absolute;inset:0;z-index:100;pointer-events:none;
+  background:url("../logo-neon-calque.png") center/cover no-repeat,
+             url("../logo-neon-eteint-calque.png") center/cover no-repeat;
+  image-rendering:auto;
+  animation:neon-clignote 10s steps(1,end) infinite}
+/* Clignotement de néon : toutes les 10 s, le logo s'éteint et se rallume deux fois de suite.
+   Éteint = on retire la couche allumée, il ne reste que le tube sombre.
+   steps(1,end) : pas de fondu, chaque état tient jusqu'à l'étape suivante (coupure nette, comme un vrai tube).
+   Sur 10 s, 1 % = 100 ms. */
+@keyframes neon-clignote{
+  0%  {background-image:url("../logo-neon-calque.png"),url("../logo-neon-eteint-calque.png")}  /* allumé de 0 à 9 s */
+  90% {background-image:url("../logo-neon-eteint-calque.png")}                              /* éteint  100 ms */
+  91% {background-image:url("../logo-neon-calque.png"),url("../logo-neon-eteint-calque.png")}  /* rallumé 100 ms */
+  92% {background-image:url("../logo-neon-eteint-calque.png")}                              /* éteint  100 ms */
+  93% {background-image:url("../logo-neon-calque.png"),url("../logo-neon-eteint-calque.png")}  /* rallumé jusqu'à la fin */
+  100%{background-image:url("../logo-neon-calque.png"),url("../logo-neon-eteint-calque.png")}
+}
+@media (prefers-reduced-motion:reduce){.entete::before{animation:none}}
+/* Les boutons du haut passent au-dessus du calque du logo (sur téléphone, il les recouvrait),
+   comme le menu et la recherche qui ont déjà z-index:100 */
+.entete .theme-switch{z-index:100}
+.menu{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem 1.5rem;list-style:none;margin:0;padding:0;font:.65rem var(--titre)}
+
+/* ----- Recherche rapide ----- */
+.recherche-rapide{position:relative}
+.recherche-rapide input{flex:1;min-width:0}
+.entete .recherche-rapide{display:flex;max-width:560px}
+
+/* ----- Boutons en haut à droite du header (thème, favoris, langue) -----
+   Thème : deux liens, un seul actif (celui du thème VERS lequel on bascule) */
+.theme-switch{position:absolute;top:1rem;right:1.25rem;display:flex;flex-direction:column;align-items:stretch;gap:.6rem;text-align:center}
+.theme-switch .vers-sombre{display:none}
+:root[data-theme="light"] .theme-switch .vers-clair{display:none}
+:root[data-theme="light"] .theme-switch .vers-sombre{display:inline-block}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme]) .theme-switch .vers-clair{display:none}
+  :root:not([data-theme]) .theme-switch .vers-sombre{display:inline-block}
+}
+
+/* ----- Bouton « Voir mes favoris » (sous le bouton de thème) ----- */
+.favoris-lien svg{width:14px;height:14px;flex:none;fill:var(--coeur-on);shape-rendering:crispEdges}
+
+/* ----- Header : grande banderole 16:9 -----
+   Le header grandit avec la largeur de l'écran (33vw ≈ 1/3 de la largeur),
+   pour montrer environ 60 % de la hauteur de l'image au lieu d'un tiers. */
+.entete{display:block;padding:0;min-height:max(20rem,33vw)}
+/* Le titre « Steam Du Pauvre » est dessiné dans la banderole :
+   le lien d'accueil est une zone invisible posée par-dessus. */
+.entete .logo{position:absolute;left:32%;top:37%;width:37%;height:32%;z-index:100}
+/* texte lu par les lecteurs d'écran, mais invisible à l'écran */
+.cache{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Menu en bas à gauche, recherche en bas à droite, sur un fond semi-transparent pour rester lisibles */
+.entete nav{position:absolute;left:1.25rem;bottom:1.5rem;z-index:100}
+/* Les liens vers une fiche finissent par #menu : la page s'ouvre déjà défilée, le menu en haut
+   (on saute la grande banderole). scroll-margin-top laisse un peu d'air au-dessus du menu. */
+#menu{scroll-margin-top:2rem}
+.entete .recherche-rapide{position:absolute;right:1.25rem;bottom:1.5rem;z-index:100;
+  width:min(26rem,40vw);margin:0}
+@media (max-width:760px){
+  .entete{min-height:0}
+  .entete .logo{position:static;display:block;width:auto;height:max(6rem,28vw)}
+  .entete nav,.entete .recherche-rapide{position:static;width:100%}
+}
+
+/* ----- Header sur téléphone -----
+   Ligne 1 : Mode clair / Favoris / langue (en haut, comme avant).
+   Ligne 2 : le titre de la banderole au centre, avec une colonne de boutons de chaque côté
+             (Accueil + Catalogue à gauche, À propos + FAQ à droite).
+   Ligne 3 : la recherche. */
+@media (max-width:760px){
+  .entete{display:grid;grid-template-columns:1fr;row-gap:.75rem;padding:.6rem .6rem 1.5rem;
+    grid-template-areas:"options" "milieu" "recherche"}
+
+  .theme-switch{grid-area:options;position:static;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:.5rem}
+  .theme-toggle.langue-lien,.bascule{align-self:center}
+
+  /* le menu et le titre partagent la même case : le menu est posé par-dessus le titre */
+  .entete .logo{grid-area:milieu}
+  .entete nav{grid-area:milieu;align-self:center;width:100%}
+  /* 2 colonnes : les boutons 1 et 2 à gauche, 3 et 4 à droite (grid-auto-flow:column remplit colonne par colonne) */
+  .entete .menu{display:grid;grid-template-rows:auto auto;grid-auto-flow:column;
+    justify-content:space-between;gap:.5rem}
+  .entete .menu li:nth-child(n+3){justify-self:end}
+  /* l'espace vide entre les deux colonnes laisse passer le clic vers le titre (lien d'accueil) */
+  .entete nav,.entete .menu{pointer-events:none}
+  .entete .menu a{pointer-events:auto;font-size:.5rem;padding:.5rem .55rem;border-width:3px}
+
+  .entete .recherche-rapide{grid-area:recherche;margin:0}
+}
+
+/* ----- Boutons néon (inspiré de cssbuttons-io sur Uiverse.io) -----
+   Au repos : néon BLEU (le bleu des tubes de la banderole).
+   Survol ET page actuelle : néon ROSE allumé (le rose du triangle du logo), fond jaune.
+   Le champ de recherche utilise les mêmes règles : il s'allume quand on clique dedans (:focus).
+   Pour changer une couleur, il suffit de modifier les variables ci-dessous. */
+/* Couleurs du néon : valables pour tout le header (menu, boutons de droite, recherche) */
+.entete{
+  /* néon bleu (repos) */
+  --bleu-coeur:#dff4ff;              /* centre du tube, presque blanc */
+  --bleu-tube:#3cc4f0;               /* le bleu du tube */
+  --bleu-halo:rgba(40,150,235,.7);   /* la lueur autour */
+  /* néon rose (survol / page actuelle) */
+  --rose-coeur:#ffd2fb;
+  --rose-tube:#ec5cf0;
+  --rose-halo:rgba(225,70,235,.75);
+  /* intérieur du bouton */
+  --neon-fond:#1a1240;
+}
+
+.menu a,
+.theme-toggle,
+.entete .recherche-rapide input{
+  position:relative;
+  display:inline-block;
+  padding:.8em 1.4em;
+  font:.6rem var(--titre);
+  text-decoration:none;
+  color:var(--bleu-coeur);
+  background:var(--neon-fond);
+  border:.25em solid var(--bleu-coeur);
+  border-radius:1em;
+  box-shadow:0 0 .6em .2em var(--bleu-tube),
+             0 0 2.5em .6em var(--bleu-halo),
+             inset 0 0 .6em .2em var(--bleu-tube);
+  text-shadow:0 0 .5em var(--bleu-tube);
+  transition:all .3s;
+}
+
+/* Le reflet flou sous le bouton */
+.menu a::after,
+.theme-toggle::after{
+  content:"";
+  pointer-events:none;
+  position:absolute;
+  top:120%; left:0;
+  width:100%; height:100%;
+  background:var(--bleu-halo);
+  filter:blur(1.5em);
+  opacity:.5;
+  transform:perspective(1.5em) rotateX(35deg) scale(1,.6);
+  transition:background .3s;
+}
+
+/* Survol + page actuelle : MÊME apparence (néon rose allumé, fond jaune, texte foncé) */
+.menu a:hover,
+.menu a[aria-current="page"],
+.theme-toggle:hover,
+.theme-toggle[aria-current="page"],
+.entete .recherche-rapide input:focus{
+  color:#05030f;
+  background:var(--jaune);
+  border-color:var(--rose-coeur);
+  box-shadow:0 0 .6em .2em var(--rose-tube),
+             0 0 2.5em 1.2em var(--rose-halo),
+             inset 0 0 .6em .2em var(--rose-tube);
+  text-shadow:none;
+}
+.menu a:hover::after,
+.menu a[aria-current="page"]::after,
+.theme-toggle:hover::after,
+.theme-toggle[aria-current="page"]::after{background:var(--rose-halo)}
+
+/* Clic : la lueur se resserre un instant */
+.menu a:active,
+.theme-toggle:active{
+  box-shadow:0 0 .4em .2em var(--rose-tube),
+             0 0 1.5em 1em var(--rose-halo),
+             inset 0 0 .4em .2em var(--rose-tube);
+}
+
+/* EN/FR : même taille que les autres boutons, calé à droite sous « Voir mes favoris » */
+.theme-toggle.langue-lien{align-self:flex-end}
+
+/* ----- Barre de recherche du header ----- */
+/* le champ garde la police du texte (VT323), plus lisible pour écrire */
+/* Les tailles du néon sont en « em » : elles grandiraient avec cette police plus grosse.
+   On les redonne ici en « rem » pour que le champ ait le même trait que les boutons. */
+.entete .recherche-rapide input{font:1.35rem var(--corps);padding:.35em .8em;cursor:text;
+  border-width:.15rem;border-radius:.6rem;
+  box-shadow:0 0 .36rem .12rem var(--bleu-tube),
+             0 0 1.5rem .36rem var(--bleu-halo),
+             inset 0 0 .36rem .12rem var(--bleu-tube)}
+.entete .recherche-rapide input:focus{
+  box-shadow:0 0 .36rem .12rem var(--rose-tube),
+             0 0 1.5rem .72rem var(--rose-halo),
+             inset 0 0 .36rem .12rem var(--rose-tube)}
+.entete .recherche-rapide input::placeholder{color:var(--bleu-tube);opacity:.8}
+/* champ actif : le néon rose remplace le contour jaune du focus */
+.entete .recherche-rapide input:focus{outline:none}
+.entete .recherche-rapide input:focus::placeholder{color:#05030f;opacity:.5}
+
+/* La loupe : posée sur le côté droit du champ (marge négative = elle recouvre la fin du champ),
+   sans cadre ni fond : seul le trait de la loupe est visible. */
+.entete .recherche-rapide input{padding-right:2.9rem}
+.entete .recherche-rapide button{flex:none;align-self:center;width:2rem;height:2rem;margin-left:-2.5rem;padding:0;
+  position:relative;z-index:1;   /* toujours au-dessus du champ, même quand le filtre est retiré */
+  background:none;border:0;box-shadow:none;border-radius:0;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--bleu-coeur);cursor:pointer;
+  filter:drop-shadow(0 0 .25rem var(--bleu-tube));transition:color .3s,filter .3s}
+.entete .recherche-rapide button svg{width:1.3rem;height:1.3rem;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+/* survol : la loupe s'allume en rose */
+.entete .recherche-rapide button:hover{background:none;color:var(--rose-coeur);filter:drop-shadow(0 0 .3rem var(--rose-tube))}
+/* champ actif (fond jaune) : la loupe devient foncée pour rester lisible */
+.entete .recherche-rapide:focus-within button{color:#05030f;filter:none}
+/* au clic, la loupe ne se décale pas (le style général des boutons la déplace de 4px) */
+.entete .recherche-rapide button:active{transform:none;box-shadow:none}

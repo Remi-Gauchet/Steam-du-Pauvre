@@ -106,8 +106,8 @@ func pasGraduation(etendue float64) float64 {
 }
 
 // Les couleurs des extrêmes. Elles sont écrites "en ligne" dans le SVG (un style placé directement
-// sur l'élément l'emporte sur style.css). Après la virgule : la couleur de secours, utilisée si la variable
-// n'existe pas (par exemple si le navigateur affiche encore une ancienne version de style.css).
+// sur l'élément l'emporte sur les fichiers CSS). Après la virgule : la couleur de secours, utilisée si la variable
+// n'existe pas (par exemple si le navigateur affiche encore une ancienne version de base.css).
 const (
 	couleurVert  = "var(--vert,#5dff7a)"
 	couleurRouge = "var(--rouge,#ff4d4d)"

@@ -1,13 +1,14 @@
 {{/* La mini-page du cœur (route /coeur?id=...), affichée dans une iframe en haut à droite de la fiche.
      Le formulaire est envoyé DEPUIS l'iframe : seule cette petite page se recharge, la fiche ne bouge pas.
      Gris = pas favori, rouge = favori. Cœur animé adapté de Uiverse.io (catraco, licence MIT) : voir CREDITS.md.
-     La classe "anime" (après un ajout, adresse /coeur?id=...&anime=1) fait jouer l'animation (voir style.css). */ -}}
+     La classe "anime" (après un ajout, adresse /coeur?id=...&anime=1) fait jouer l'animation (voir static/css/fiche.css). */ -}}
 <!DOCTYPE html>
 <html lang="{{.Lang}}"{{if .Theme}} data-theme="{{.Theme}}"{{end}}>
 <head>
   <meta charset="utf-8">
   <title>{{t "Favori"}}</title>
-  <link rel="stylesheet" href="/static/style.css?v=26">
+  <link rel="stylesheet" href="/static/css/base.css">
+  <link rel="stylesheet" href="/static/css/fiche.css">
 </head>
 <body class="cadre-coeur">
 <form class="coeur-fiche{{if .Anime}} anime{{end}}" method="post" action="/favori">

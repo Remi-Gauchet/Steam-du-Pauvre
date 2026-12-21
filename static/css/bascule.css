@@ -1,0 +1,94 @@
+/* ===== bascule.css =====
+   L'interrupteur jour / nuit du header.
+   À charger AVANT header.css, qui le replace sur téléphone. */
+
+/* From Uiverse.io by csemszepp - https://uiverse.io/csemszepp/curly-parrot-90
+   MIT License, Copyright (c) https://codepen.io/jkantner/pen/eYPYppR
+
+   ----- Interrupteur jour / nuit (sans JavaScript) -----
+   L'original est une case à cocher. Ici, l'état vient du thème de la page : les variables décrivent
+   le dessin de nuit (thème sombre, par défaut) et sont remplacées par celles de jour en thème clair.
+   Un clic recharge la page : c'est la classe "anime" qui rejoue le passage de l'ancien état au nouveau.
+   Toutes les tailles sont en em : pour agrandir l'interrupteur, changer seulement font-size. */
+.bascule{
+  --ciel:hsl(290,90%,40%); --voile:hsl(220,90%,40%); --pouce:#000; --pouce-x:1.5em;
+  --soleil-visible:0; --soleil-place:translateX(-.75em) rotate(-30deg) scale(.75); --rayons:1.5;
+  --lune-visible:1; --lune-place:translateX(-1.5em);
+  --duree:.3s;
+  --courbe:cubic-bezier(.76,.05,.24,.95);
+  --courbe-sortie:cubic-bezier(.76,.05,.86,.06);   /* l'icône qui s'en va */
+  --courbe-entree:cubic-bezier(.05,.76,.06,.86);   /* l'icône qui arrive */
+  font-size:1.5rem;
+  position:relative;isolation:isolate;flex:none;align-self:flex-end;
+  width:3em;height:1.5em;border-radius:.75em;
+  background-color:var(--ciel);
+  box-shadow:0 0 0 .125em hsla(223,90%,50%,0),.125em .125em .25em hsla(223,90%,10%,.2);
+  transition:box-shadow .15s linear;
+}
+:root[data-theme="light"] .bascule{
+  --ciel:hsl(210,90%,70%); --voile:hsl(50,90%,50%); --pouce:#fff; --pouce-x:0;
+  --soleil-visible:1; --soleil-place:none; --rayons:0;
+  --lune-visible:0; --lune-place:translateX(-.75em) rotate(30deg) scale(.75);
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme]) .bascule{
+  --ciel:hsl(210,90%,70%); --voile:hsl(50,90%,50%); --pouce:#fff; --pouce-x:0;
+  --soleil-visible:1; --soleil-place:none; --rayons:0;
+  --lune-visible:0; --lune-place:translateX(-.75em) rotate(30deg) scale(.75);
+  }
+}
+/* le dégradé du ciel */
+.bascule::before{content:"";position:absolute;inset:0;border-radius:inherit;background-color:var(--voile);
+  -webkit-mask-image:linear-gradient(120deg,#000 20%,transparent 80%);
+  mask-image:linear-gradient(120deg,#000 20%,transparent 80%)}
+/* le rond qui glisse (au-dessus des icônes) */
+.bascule::after{content:"";position:absolute;z-index:1;top:.125em;left:.125em;width:1.25em;height:1.25em;
+  border-radius:50%;background-color:var(--pouce);transform:translateX(var(--pouce-x));
+  box-shadow:.05em .05em .05em hsla(223,90%,10%,.1)}
+.bascule-icone{position:absolute;top:.375em;right:.375em;width:.75em;height:.75em}
+.bascule-soleil{opacity:var(--soleil-visible);transform:var(--soleil-place)}
+.bascule-soleil polyline{stroke-dashoffset:var(--rayons)}
+.bascule-lune{opacity:var(--lune-visible);transform:var(--lune-place)}
+/* les deux liens recouvrent tout l'interrupteur */
+.bascule a{position:absolute;inset:0;z-index:2;border-radius:inherit}
+.bascule a:focus-visible{outline:none}
+.bascule:has(a:focus-visible){box-shadow:0 0 0 .125em hsl(223,90%,50%),.125em .125em .25em hsla(223,90%,10%,.2)}
+
+/* L'animation : chaque @keyframes ne donne que le point de DÉPART (l'ancien thème),
+   le navigateur va tout seul jusqu'à l'état actuel.
+   L'icône qui part joue pendant la 1re moitié, celle qui arrive attend puis joue pendant la 2e. */
+.bascule.anime{animation:var(--duree) var(--courbe)}
+.bascule.anime::before,.bascule.anime::after{animation:var(--duree) var(--courbe)}
+.bascule.anime .bascule-icone,.bascule.anime polyline{animation:calc(var(--duree) / 2) var(--courbe-sortie)}
+:root[data-theme="dark"] .bascule.anime .bascule-lune,
+:root[data-theme="light"] .bascule.anime .bascule-soleil,
+:root[data-theme="light"] .bascule.anime polyline{
+  animation-delay:calc(var(--duree) / 2);animation-timing-function:var(--courbe-entree);animation-fill-mode:backwards}
+/* jour -> nuit */
+:root[data-theme="dark"] .bascule.anime{animation-name:depuis-ciel-jour}
+:root[data-theme="dark"] .bascule.anime::before{animation-name:depuis-voile-jour}
+:root[data-theme="dark"] .bascule.anime::after{animation-name:depuis-pouce-jour}
+:root[data-theme="dark"] .bascule.anime .bascule-soleil{animation-name:depuis-soleil-jour}
+:root[data-theme="dark"] .bascule.anime polyline{animation-name:depuis-rayons-jour}
+:root[data-theme="dark"] .bascule.anime .bascule-lune{animation-name:depuis-lune-jour}
+@keyframes depuis-ciel-jour{from{background-color:hsl(210,90%,70%)}}
+@keyframes depuis-voile-jour{from{background-color:hsl(50,90%,50%)}}
+@keyframes depuis-pouce-jour{from{background-color:#fff;transform:translateX(0)}}
+@keyframes depuis-soleil-jour{from{opacity:1;transform:none}}
+@keyframes depuis-rayons-jour{from{stroke-dashoffset:0}}
+@keyframes depuis-lune-jour{from{opacity:0;transform:translateX(-.75em) rotate(30deg) scale(.75)}}
+/* nuit -> jour */
+:root[data-theme="light"] .bascule.anime{animation-name:depuis-ciel-nuit}
+:root[data-theme="light"] .bascule.anime::before{animation-name:depuis-voile-nuit}
+:root[data-theme="light"] .bascule.anime::after{animation-name:depuis-pouce-nuit}
+:root[data-theme="light"] .bascule.anime .bascule-soleil{animation-name:depuis-soleil-nuit}
+:root[data-theme="light"] .bascule.anime polyline{animation-name:depuis-rayons-nuit}
+:root[data-theme="light"] .bascule.anime .bascule-lune{animation-name:depuis-lune-nuit}
+@keyframes depuis-ciel-nuit{from{background-color:hsl(290,90%,40%)}}
+@keyframes depuis-voile-nuit{from{background-color:hsl(220,90%,40%)}}
+@keyframes depuis-pouce-nuit{from{background-color:#000;transform:translateX(1.5em)}}
+@keyframes depuis-soleil-nuit{from{opacity:0;transform:translateX(-.75em) rotate(-30deg) scale(.75)}}
+@keyframes depuis-rayons-nuit{from{stroke-dashoffset:1.5}}
+@keyframes depuis-lune-nuit{from{opacity:1;transform:translateX(-1.5em)}}
+/* moins d'animations demandées : l'interrupteur change d'un coup */
+@media (prefers-reduced-motion:reduce){.bascule{--duree:0s}}
