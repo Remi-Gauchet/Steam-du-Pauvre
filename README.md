@@ -2,9 +2,9 @@
 
 ## Présentation
 
-Projet réalisé en première année de bachelor informatique à Paris Ynov, dans le cadre du projet Datadex et du module Dev Web & Conso API.
-
-Le site fait découvrir des **jeux vidéo gratuits** et montre s'ils sont encore joués, à partir d'API publiques. Il est écrit en Go, HTML et CSS, sans JavaScript.
+Projet réalisé en première année de bachelor informatique à Paris Ynov, dans le cadre du projet Datadex et du module Dev Web & Conso API. <br>
+Le site fait découvrir des **jeux vidéo gratuits** et montre s'ils sont encore joués. Les données sont tirées de 3 API publiques, puis traduites à l'aide d'une 4ème. <br>
+Ce projet est écrit en Go, HTML et CSS, sans JavaScript.
 
 **Fonctionnalités**
 
@@ -85,8 +85,22 @@ Ouvrir ensuite <http://localhost:8080>. `Ctrl+C` arrête le serveur.
 - MyMemory : sans clé, ça ne traduit que 5000 caractères par jour. Au-delà, la description reste en anglais
 
 ## Équipe
-
-- **Valentin** : conceptualisation du site et maquette, HTML/CSS, thème clair/sombre, API traduction, favoris
-- **Rémi** : backend Go, API de données, filtres, graphiques, images
+- **Valentin** :
+  - conceptualisation du site
+  - création d'une maquette avec de fausses données
+  - FrontEnd HTML et CSS
+  - gestion des favoris
+  - traduction des données via un appel à une API et interface multilingue
+  - stockage des données traduites
+  - thème clair/sombre
+  
+- **Rémi** :
+  - architecture BackEnd
+  - extraction de données de 3 API différentes
+  - traitement des données en Go
+  - visualisation statistique
+  - logique de recherche et de filtrage
+  - création digitale
+  - personnalisation du CSS
 
 Voir aussi ARCHITECTURE.md et CREDITS.md.
