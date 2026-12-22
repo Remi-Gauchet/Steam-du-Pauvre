@@ -21,6 +21,9 @@ Le site fait découvrir des **jeux vidéo gratuits** et montre s'ils sont encore
 - thème clair/sombre
 - FAQ disposée en globe 3D
 
+## Aperçu
+![Présentation](captures.png)
+
 ## Installation et lancement
 
 **Prérequis** : Go (version 1.27.1) et une connexion internet. Aucune clé d'API nécessaire.
