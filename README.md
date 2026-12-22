@@ -21,7 +21,7 @@ Le site fait découvrir des **jeux vidéo gratuits** et montre s'ils sont encore
 - thème clair/sombre
 - FAQ disposée en globe 3D
 
-## Aperçu
+## Aperçu : amalgame de 3 captures
 ![Présentation](captures.png)
 
 ## Installation et lancement
