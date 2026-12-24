@@ -7,7 +7,7 @@ package metier
 //
 // Principe :
 //  1. un gabarit demande la traduction d'un texte (fonction tdesc, voir web/langue.go) ;
-//  2. si on l'a déjà (donnees/traductions.json), on l'affiche tout de suite ;
+//  2. si on l'a déjà (donnees/ ou cache/traductions.json), on l'affiche tout de suite ;
 //  3. sinon on affiche l'ANGLAIS (la page ne ralentit jamais) et le texte est mis dans une file d'attente ;
 //  4. un petit travailleur en arrière-plan traduit la file, UN morceau à la fois, avec une pause entre deux appels ;
 //  5. au prochain rafraîchissement de la page, la traduction est là.
@@ -249,21 +249,41 @@ func chargerBlocage() {
 	}
 }
 
-// chargerTraductions relit les traductions déjà faites (le fichier est écrit par le travailleur).
+// chargerTraductions réunit deux fichiers :
+//   - donnees/traductions.json : ce que CE PC a traduit (ignoré par Git) ;
+//   - cache/traductions.json : la copie versionnée, présente dès le clone.
+//
+// Les deux se complètent. Si un morceau est dans les deux, cache/ gagne :
+// une traduction corrigée à la main dans cache/ est donc bien affichée.
 func chargerTraductions() {
-	lues, err := stockage.ChargerTraductions()
-	if err != nil {
-		if !os.IsNotExist(err) { // pas encore de fichier : normal au premier lancement
-			log.Println("traductions.json illisible, on repart de zéro :", err)
-		}
-		return
+	locales, errLocales := stockage.ChargerTraductions()
+	if errLocales != nil && !os.IsNotExist(errLocales) { // pas encore de fichier : normal au premier lancement
+		log.Println("donnees/traductions.json illisible :", errLocales)
 	}
+	partagees, err := stockage.ChargerTraductionsAmorcage()
+	if err != nil && !os.IsNotExist(err) {
+		log.Println("cache/traductions.json illisible :", err)
+	}
+
+	toutes := map[string]string{}
+	for _, lues := range []map[string]string{locales, partagees} { // partagees en dernier : elle gagne
+		for en, fr := range lues {
+			if !api.EstAvertissement(fr) { // on ne reprend jamais un message d'erreur
+				toutes[en] = fr
+			}
+		}
+	}
+
 	trad.mu.Lock()
-	for en, fr := range lues {
-		if !api.EstAvertissement(fr) { // on ne reprend jamais un message d'erreur
-			trad.cache[en] = fr
+	trad.cache = maps.Clone(toutes) // une copie : les travailleurs modifieront trad.cache
+	trad.mu.Unlock()
+	log.Printf("Traductions : %d relues (%d dans donnees/, %d dans cache/)", len(toutes), len(locales), len(partagees))
+
+	// donnees/ contient ainsi toujours TOUT : le copier vers cache/ ne fait rien perdre.
+	// (Si donnees/ est illisible, on n'y touche pas ici.)
+	if (errLocales == nil || os.IsNotExist(errLocales)) && !maps.Equal(toutes, locales) {
+		if err := stockage.SauvegarderTraductions(toutes); err != nil {
+			log.Println("traductions :", err)
 		}
 	}
-	trad.mu.Unlock()
-	log.Println("traductions relues :", len(lues))
 }

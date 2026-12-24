@@ -6,8 +6,9 @@ package stockage
 import "time"
 
 const (
-	fichierTraductions = Dossier + "/traductions.json"
-	fichierQuota       = Dossier + "/quota.json"
+	fichierTraductions         = Dossier + "/traductions.json"
+	fichierTraductionsAmorcage = "cache/traductions.json" // copie versionnée, partagée par GitHub
+	fichierQuota               = Dossier + "/quota.json"
 )
 
 // ChargerTraductions relit les traductions déjà faites.
@@ -15,6 +16,14 @@ const (
 func ChargerTraductions() (map[string]string, error) {
 	var lues map[string]string
 	err := lireJSON(fichierTraductions, &lues)
+	return lues, err
+}
+
+// ChargerTraductionsAmorcage relit la copie versionnée (cache/), présente dès le clone.
+// Le serveur ne l'écrit jamais : on la met à jour en y copiant donnees/traductions.json à la main.
+func ChargerTraductionsAmorcage() (map[string]string, error) {
+	var lues map[string]string
+	err := lireJSON(fichierTraductionsAmorcage, &lues)
 	return lues, err
 }
 
