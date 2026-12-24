@@ -118,7 +118,11 @@ func render(w http.ResponseWriter, r *http.Request, code int, nom string, data a
 	// Des descriptions sont en cours de traduction : la page se recharge toute seule dans 2 secondes
 	// (sauf si la limite du jour de MyMemory est atteinte : ça ne servirait à rien).
 	if attente && code == http.StatusOK && !metier.QuotaBloque() {
-		page = bytes.Replace(page, []byte("</head>"), []byte("<meta http-equiv=\"refresh\" content=\"2\">\n</head>"), 1)
+		// On écrit l'adresse complète, sans le #menu des liens du catalogue : avec une ancre dans l'adresse,
+		// le navigateur ne fait que défiler jusqu'à elle, il ne recharge pas la page.
+		adresse := template.HTMLEscapeString(r.URL.RequestURI())
+		balise := `<meta http-equiv="refresh" content="2;url=` + adresse + `">` + "\n</head>"
+		page = bytes.Replace(page, []byte("</head>"), []byte(balise), 1)
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(code)
