@@ -1,8 +1,14 @@
 package stockage
 
-// traductions.go : le fichier donnees/traductions.json (morceau anglais -> morceau français).
+// traductions.go : le fichier donnees/traductions.json (morceau anglais -> morceau français)
+// et le fichier donnees/quota.json (heure avant laquelle on ne doit plus appeler MyMemory).
 
-const fichierTraductions = Dossier + "/traductions.json"
+import "time"
+
+const (
+	fichierTraductions = Dossier + "/traductions.json"
+	fichierQuota       = Dossier + "/quota.json"
+)
 
 // ChargerTraductions relit les traductions déjà faites.
 // Si le fichier n'existe pas encore, l'erreur vérifie os.IsNotExist (normal au premier lancement).
@@ -15,4 +21,16 @@ func ChargerTraductions() (map[string]string, error) {
 // SauvegarderTraductions écrit toutes les traductions dans le fichier.
 func SauvegarderTraductions(t map[string]string) error {
 	return ecrireJSON(fichierTraductions, t)
+}
+
+// ChargerBlocage relit l'heure de fin de pause. Même règle : os.IsNotExist si le fichier n'existe pas.
+func ChargerBlocage() (time.Time, error) {
+	var fin time.Time
+	err := lireJSON(fichierQuota, &fin)
+	return fin, err
+}
+
+// SauvegarderBlocage note l'heure de fin de pause.
+func SauvegarderBlocage(fin time.Time) error {
+	return ecrireJSON(fichierQuota, fin)
 }

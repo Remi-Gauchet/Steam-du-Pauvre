@@ -31,8 +31,8 @@ const (
 	tailleMorceauMax  = 400 // octets : l'API accepte 500 au maximum, on garde de la marge
 	fileMax           = 300 // on ne met pas plus de 300 morceaux en attente
 	pauseEntreAppels  = 300 * time.Millisecond
-	nbTravailleurs    = 4         // traductions faites en même temps (une page = beaucoup de petites descriptions)
-	pauseApresQuota   = time.Hour // quota fini : on arrête d'appeler l'API pendant une heure
+	nbTravailleurs    = 4              // traductions faites en même temps (une page = beaucoup de petites descriptions)
+	pauseApresQuota   = 24 * time.Hour // quota fini : on arrête d'appeler l'API pendant 24 heures
 	pauseApresAbandon = 10 * time.Minute
 	essaisTraduction  = 3
 )
@@ -146,6 +146,7 @@ func (tr *traducteur) enfilerSansVerrou(morceau string, prioritaire bool) bool {
 // LancerTraduction relit les traductions déjà faites, puis démarre les travailleurs en arrière-plan.
 func LancerTraduction() {
 	chargerTraductions()
+	chargerBlocage() // avant les travailleurs : ils ne doivent pas appeler l'API si on est encore bloqué
 	for range nbTravailleurs {
 		go travailleur()
 	}
@@ -197,8 +198,12 @@ func (tr *traducteur) noterEchec(morceau string, err error) {
 	tr.mu.Lock()
 	defer tr.mu.Unlock()
 	if errors.Is(err, api.ErrQuota) {
-		log.Println("traduction : quota MyMemory atteint, pause d'une heure")
 		tr.bloqueJusqua = time.Now().Add(pauseApresQuota)
+		log.Println("traduction : quota MyMemory atteint, pause jusqu'au", tr.bloqueJusqua.Format("02/01 à 15:04"))
+		// on note l'heure sur le disque : la pause continue même si on redémarre le serveur
+		if err := stockage.SauvegarderBlocage(tr.bloqueJusqua); err != nil {
+			log.Println("traductions :", err)
+		}
 		tr.haute = append([]string{morceau}, tr.haute...) // on le retraduira plus tard
 		return
 	}
@@ -225,7 +230,24 @@ func (tr *traducteur) prendreSansVerrou() (string, bool) {
 	return "", false
 }
 
-// ---------- Le fichier donnees/traductions.json ----------
+// ---------- Les fichiers donnees/traductions.json et donnees/quota.json ----------
+
+// chargerBlocage relit l'heure de fin de pause, si le quota avait été atteint avant l'arrêt du serveur.
+func chargerBlocage() {
+	fin, err := stockage.ChargerBlocage()
+	if err != nil {
+		if !os.IsNotExist(err) { // pas de fichier : le quota n'a jamais été atteint
+			log.Println("quota.json illisible :", err)
+		}
+		return
+	}
+	if time.Now().Before(fin) {
+		trad.mu.Lock()
+		trad.bloqueJusqua = fin
+		trad.mu.Unlock()
+		log.Println("traduction : quota MyMemory atteint, pas d'appel avant le", fin.Format("02/01 à 15:04"))
+	}
+}
 
 // chargerTraductions relit les traductions déjà faites (le fichier est écrit par le travailleur).
 func chargerTraductions() {
